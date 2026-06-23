@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ứng dụng Vector Database trong xây dựng AI Agents</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #6366f1;
+            --secondary: #22d3ee;
+            --accent: #f472b6;
+            --dark: #0f172a;
+            --dark-light: #1e293b;
+            --text: #e2e8f0;
+            --text-muted: #94a3b8;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --decorator: #ec4899;
+            --strategy: #06b6d4;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, var(--dark) 0%, var(--dark-light) 100%);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Navigation */
+        .nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(20px);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(99, 102, 241, 0.2);
+        }
+
+        .nav-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-dots {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .nav-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--dark-light);
+            border: 2px solid var(--primary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .nav-dot.active {
+            background: var(--primary);
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.5);
+        }
+
+        /* Slides */
+        .slides-container {
+            padding-top: 80px;
+        }
+
+        .slide {
+            min-height: 100vh;
+            padding: 4rem 6rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .slide-number {
+            position: absolute;
+            bottom: 2rem;
+            right: 2rem;
+            font-size: 4rem;
+            font-weight: 700;
+            color: rgba(99, 102, 241, 0.1);
+        }
+
+        h1 {
+            font-size: 3.5rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(135deg, #fff 0%, var(--text) 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        h2 {
+            font-size: 2.5rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--secondary);
+        }
+
+        h3 {
+            font-size: 1.5rem;
+            font-weight: 500;
+            margin-bottom: 1rem;
+            color: var(--primary);
+        }
+
+        p {
+            font-size: 1.25rem;
+            line-height: 1.8;
+            color: var(--text-muted);
+            max-width: 900px;
+        }
+
+        ul {
+            margin-left: 2rem;
+            color: var(--text-muted);
+            font-size: 1.2rem;
+            line-height: 2;
+        }
+
+        li strong {
+            color: var(--text);
+        }
+
+        .card {
+            background: rgba(30, 41, 59, 0.5);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            border-radius: 16px;
+            padding: 2rem;
+            backdrop-filter: blur(10px);
+        }
+
+        .diagram-container {
+            background: rgba(15, 23, 42, 0.8);
+            border-radius: 20px;
+            padding: 3rem;
+            margin: 2rem 0;
+            border: 1px solid rgba(99, 102, 241, 0.3);
+        }
+
+        .flow-diagram {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .flow-box {
+            padding: 1.5rem 2rem;
+            border-radius: 12px;
+            font-weight: 500;
+            text-align: center;
+            min-width: 180px;
+            position: relative;
+        }
+
+        .flow-box.small {
+            min-width: 120px;
+            padding: 1rem;
+            font-size: 0.9rem;
+        }
+
+        .flow-box.client {
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+        }
+
+        .flow-box.server {
+            background: linear-gradient(135deg, #8b5cf6, #6366f1);
+        }
+
+        .flow-box.db {
+            background: linear-gradient(135deg, #10b981, #059669);
+        }
+
+        .flow-box.strategy {
+            background: linear-gradient(135deg, #06b6d4, #0891b2);
+        }
+
+        .flow-box.decorator {
+            background: linear-gradient(135deg, #ec4899, #be185d);
+        }
+
+        .arrow {
+            font-size: 2rem;
+            color: var(--secondary);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 0.5;
+                transform: translateX(0);
+            }
+
+            50% {
+                opacity: 1;
+                transform: translateX(5px);
+            }
+        }
+
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+
+        /* Code Block */
+        .code-block {
+            background: #0d1117;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin: 1rem 0;
+            font-family: 'Fira Code', monospace;
+            font-size: 1rem;
+            overflow-x: auto;
+            border: 1px solid #30363d;
+            line-height: 1.5;
+            color: #c9d1d9;
+        }
+
+        .code-keyword {
+            color: #ff7b72;
+        }
+
+        .code-class {
+            color: #f0883e;
+        }
+
+        .code-method {
+            color: #d2a8ff;
+        }
+
+        .code-string {
+            color: #a5d6ff;
+        }
+
+        .code-comment {
+            color: #8b949e;
+            font-style: italic;
+        }
+
+        .code-param {
+            color: #79c0ff;
+        }
+
+        .table-container {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+
+        .table-container th,
+        .table-container td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid rgba(99, 102, 241, 0.2);
+        }
+
+        .table-container th {
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--secondary);
+            font-weight: 600;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.8s ease-out forwards;
+            opacity: 0;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .stagger-1 {
+            animation-delay: 0.1s;
+        }
+
+        .stagger-2 {
+            animation-delay: 0.2s;
+        }
+
+        .stagger-3 {
+            animation-delay: 0.3s;
+        }
+
+        .stagger-4 {
+            animation-delay: 0.4s;
+        }
+
+        @media (max-width: 768px) {
+            .slide {
+                padding: 2rem;
+            }
+
+            h1 {
+                font-size: 2.2rem;
+            }
+
+            h2 {
+                font-size: 1.75rem;
+            }
+
+            .two-col {
+                grid-template-columns: 1fr;
+            }
+
+            .flow-diagram {
+                flex-direction: column;
+            }
+
+            .arrow {
+                transform: rotate(90deg) !important;
+                margin: 1rem 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="nav">
+        <div class="nav-title">Ứng dụng Vector Database trong xây dựng AI Agents</div>
+        <div class="nav-dots">
+            <div class="nav-dot active" data-slide="1"></div>
+            <div class="nav-dot" data-slide="2"></div>
+            <div class="nav-dot" data-slide="3"></div>
+            <div class="nav-dot" data-slide="4"></div>
+            <div class="nav-dot" data-slide="5"></div>
+            <div class="nav-dot" data-slide="6"></div>
+            <div class="nav-dot" data-slide="7"></div>
+            <div class="nav-dot" data-slide="8"></div>
+            <div class="nav-dot" data-slide="9"></div>
+            <div class="nav-dot" data-slide="10"></div>
+            <div class="nav-dot" data-slide="11"></div>
+            <div class="nav-dot" data-slide="12"></div>
+            <div class="nav-dot" data-slide="13"></div>
+        </div>
+    </nav>
+
+    <div class="slides-container">
+        <!-- Slide 1: Title -->
+        <section class="slide" id="slide-1">
+            <div class="slide-number">01</div>
+            <h1 class="fade-in">Ứng dụng Vector Database trong xây dựng AI Agents</h1>
+            <h2 class="fade-in stagger-1">Xây dựng hệ thống tìm kiếm & Agent thông minh</h2>
+
+            <p class="fade-in stagger-2" style="margin: 2rem 0;">
+                Tìm hiểu về Vector DB, ChromaDB, thuật toán HNSW, MMR và cách ứng dụng vào hệ thống AI Agents.
+            </p>
+
+            <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 2rem;" class="fade-in stagger-3">
+                <span class="card" style="padding: 0.5rem 1rem; border-color: var(--primary);">🎯 Vector DB</span>
+                <span class="card" style="padding: 0.5rem 1rem; border-color: var(--secondary);">🧠 RAG</span>
+                <span class="card" style="padding: 0.5rem 1rem; border-color: var(--success);">🗄️ ChromaDB</span>
+                <span class="card" style="padding: 0.5rem 1rem; border-color: var(--accent);">⚡ HNSW & MMR</span>
+            </div>
+        </section>
+
+        <!-- Slide 2: Giới thiệu vector database -->
+        <section class="slide" id="slide-2">
+            <div class="slide-number">02</div>
+            <h1 class="fade-in">Giới thiệu Vector Database</h1>
+            <div class="two-col fade-in stagger-1">
+                <div>
+                    <h3>Vector Database là gì?</h3>
+                    <p style="font-size: 1.1rem;">
+                        Là cơ sở dữ liệu chuyên dụng để lưu trữ và truy vấn dữ liệu dưới dạng vector nhiều chiều
+                        (embeddings). Khác với CSDL truyền thống, Vector DB cho phép <strong>tìm kiếm theo ngữ nghĩa
+                            (semantic search)</strong> và độ tương đồng thay vì phải khớp chính xác từ khóa.
+                    </p>
+                </div>
+                <div class="card">
+                    <h3>💡 Ứng dụng chính</h3>
+                    <ul style="font-size: 1rem;">
+                        <li>Hệ thống RAG (Retrieval-Augmented Generation) cho LLM</li>
+                        <li>Tìm kiếm bằng hình ảnh / âm thanh / video</li>
+                        <li>Hệ thống gợi ý sản phẩm (Recommendation System)</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="diagram-container fade-in stagger-2">
+                <h3 style="text-align: center; margin-bottom: 1.5rem; color: #fff;">Kiến trúc RAG Cơ Bản</h3>
+                <div style="display: flex; flex-direction: column; gap: 2rem;">
+                    <div class="flow-diagram">
+                        <div class="flow-box client">
+                            <div>📄 Document</div>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="flow-box strategy">
+                            <div>🧠 Embedding Model</div>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="flow-box db">
+                            <div>🗄️ Vector DB</div>
+                        </div>
+                    </div>
+                    <div class="flow-diagram">
+                        <div class="flow-box decorator">
+                            <div>👤 User Query</div>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="flow-box strategy">
+                            <div>🧠 Embedding Model</div>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="flow-box db">
+                            <div>🗄️ Search & Retrieve</div>
+                        </div>
+                        <span class="arrow">→</span>
+                        <div class="flow-box server">
+                            <div>🤖 LLM Response</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 3: Vector DB vs Traditional DB -->
+        <section class="slide" id="slide-3">
+            <div class="slide-number">03</div>
+            <h1 class="fade-in">Vector DB vs Traditional DB</h1>
+
+            <table class="table-container fade-in stagger-1 card" style="background: rgba(30, 41, 59, 0.8);">
+                <thead>
+                    <tr>
+                        <th>Tiêu chí</th>
+                        <th>Traditional DB (SQL/NoSQL)</th>
+                        <th>Vector Database</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Lưu trữ</strong></td>
+                        <td>Row/Column, JSON, Document</td>
+                        <td>Vector Array (Float point numbers)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Cách thức tìm kiếm</strong></td>
+                        <td>Khớp chính xác (Exact match) / Regex</td>
+                        <td>Tìm kiếm gần đúng (Approximate Nearest Neighbor)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Bản chất</strong></td>
+                        <td>Keyword-based</td>
+                        <td>Semantic-based (Ngữ nghĩa)</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="card fade-in stagger-2" style="margin-top: 2rem;">
+                <h3 style="color: var(--warning);">Ví dụ minh họa:</h3>
+                <p>Khách hàng tìm kiếm: <strong>"điện thoại thông minh chụp hình đẹp"</strong></p>
+                <div class="two-col" style="margin-top: 1rem;">
+                    <div style="border-left: 3px solid #ef4444; padding-left: 1rem;">
+                        <span style="color: #ef4444; font-weight: bold;">Traditional DB:</span> Chỉ trả về sản phẩm có
+                        chứa chính xác chuỗi "điện thoại thông minh".
+                    </div>
+                    <div style="border-left: 3px solid var(--success); padding-left: 1rem;">
+                        <span style="color: var(--success); font-weight: bold;">Vector DB:</span> Sẽ hiểu được ngữ nghĩa
+                        và có thể trả về "iPhone 15 Pro Max", "Samsung Galaxy S24 Ultra", "Smartphone camera xịn".
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 4: Giới thiệu ChromaDB -->
+        <section class="slide" id="slide-4">
+            <div class="slide-number">04</div>
+            <h1 class="fade-in">Giới thiệu ChromaDB</h1>
+            <h2 class="fade-in stagger-1">AI-native open-source vector database</h2>
+
+            <p class="fade-in stagger-2">
+                ChromaDB được thiết kế đặc biệt để xây dựng ứng dụng AI với LLMs. Nó siêu nhẹ, dễ tích hợp với
+                LangChain/LlamaIndex và hỗ trợ lưu trữ cục bộ hoặc qua client-server.
+            </p>
+
+            <div class="diagram-container fade-in stagger-3">
+                <h3 style="color: var(--text); margin-bottom: 1rem;">Cấu trúc lưu trữ</h3>
+                <div class="flow-diagram">
+                    <div class="flow-box db" style="background: linear-gradient(135deg, #475569, #334155);">
+                        <div style="font-size: 2rem;">🏢</div>
+                        <div><strong>Database/Client</strong></div>
+                        <div style="font-size: 0.8rem; color: #cbd5e1;">Quản lý toàn bộ</div>
+                    </div>
+                    <span class="arrow">→</span>
+                    <div class="flow-box client">
+                        <div style="font-size: 2rem;">📁</div>
+                        <div><strong>Collection</strong></div>
+                        <div style="font-size: 0.8rem; color: #cbd5e1;">Bảng chứa vector</div>
+                    </div>
+                    <span class="arrow">→</span>
+                    <div class="flow-box strategy">
+                        <div style="font-size: 2rem;">📄</div>
+                        <div><strong>Document</strong></div>
+                        <div style="font-size: 0.8rem; color: #cbd5e1;">Bản ghi dữ liệu</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card fade-in stagger-4">
+                <h3>Một Document trong ChromaDB bao gồm:</h3>
+                <ul style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <li><strong>ID:</strong> Định danh duy nhất (Chuỗi).</li>
+                    <li><strong>Document:</strong> Text nguyên bản.</li>
+                    <li><strong>Metadata:</strong> Dictionary lưu thông tin bổ sung (lọc filter).</li>
+                    <li><strong>Embedding:</strong> Vector đại diện (Auto generate hoặc tự cung cấp).</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- Slide 5: HNSW Algorithm -->
+        <section class="slide" id="slide-5">
+            <div class="slide-number">05</div>
+            <h1 class="fade-in">Thuật toán HNSW</h1>
+            <h2 class="fade-in stagger-1">Tổng quan & Cấu trúc phân tầng (Data Insertion)</h2>
+
+            <div class="two-col fade-in stagger-2" style="align-items: center;">
+                <div class="card" style="height: 100%; display: flex; flex-direction: column; justify-content: center;">
+                    <h3 style="color: var(--secondary); margin-bottom: 0.8rem;">Cấu trúc đa tầng (Skip-list Concept)</h3>
+                    <p style="font-size: 1rem; margin-bottom: 1rem; line-height: 1.6;">
+                        HNSW (Hierarchical Navigable Small World) là sự kết hợp giữa cấu trúc danh sách nhảy đa tầng
+                        (<strong>Skip-list</strong>) và đồ thị <strong>Navigable Small World</strong>.
+                    </p>
+                    <ul style="font-size: 0.95rem; line-height: 1.7; margin-left: 1.5rem;">
+                        <li><strong>Layer 0 (Tầng cơ sở):</strong> Chứa <strong>100%</strong> toàn bộ dữ liệu vector của hệ thống.</li>
+                        <li><strong>Phân cấp xác suất (Decay Probability):</strong> Quyết định tầng cao nhất (max layer) mà node mới xuất hiện:
+                            <div style="background: rgba(0,0,0,0.4); padding: 0.6rem 1rem; border-radius: 6px; font-family: monospace; border: 1px solid rgba(99, 102, 241, 0.3); margin: 0.5rem 0; font-size: 0.85rem; width: fit-content; color: var(--secondary); line-height: 1.5;">
+                                l<sub>max</sub> = floor(-ln(uniform(0, 1)) * m<sub>L</sub>)<br>
+                                m<sub>L</sub> = 1 / ln(M)
+                            </div>
+                            <span style="font-size: 0.85rem; color: var(--text-muted);">
+                                <em>Trong đó:</em> <strong>M (Maximum Connections)</strong> là số lượng tối đa mà 1 node có thể kết nối với các node khác.
+                            </span>
+                        </li>
+                        <li><strong>Ví dụ tính toán chèn Node:</strong>
+                            <div style="font-size: 0.85rem; background: rgba(99, 102, 241, 0.1); border-left: 3px solid var(--accent); padding: 0.5rem 0.8rem; margin: 0.5rem 0; border-radius: 4px; line-height: 1.5;">
+                                Với <code>uniform(0, 1) = 0.0001</code> và <code>M = 16</code>:<br>
+                                &bull; m<sub>L</sub> = 1 / ln(16) &approx; 0.36067376<br>
+                                &bull; l<sub>max</sub> = floor(-ln(0.0001) * 0.36067376)<br>
+                                &bull; l<sub>max</sub> = floor(9.21034037198 * 0.36067376) = floor(3.3219) = <strong>3</strong><br>
+                                &rarr; Node mới này làm tròn xuống thành 3, sẽ nằm từ Layer 0 lên đến tối đa <strong>Layer 3</strong>.
+                            </div>
+                        </li>
+                        <li><strong>Liên kết dọc:</strong> Một node ở tầng cao hơn luôn hiện diện ở tất cả các tầng phía dưới và được kết nối dọc (dashed lines).</li>
+                    </ul>
+                </div>
+
+                <div style="text-align: center;">
+                    <div style="position: relative; display: inline-block; overflow: hidden; border-radius: 12px;">
+                        <img src="hnsw_inseartion.png" alt="HNSW Insertion and Multi-layer Structure"
+                            style="max-width: 100%; max-height: 420px; border-radius: 12px; background: white; padding: 10px; border: 1px solid rgba(99, 102, 241, 0.3); box-shadow: 0 10px 30px rgba(0,0,0,0.5); transition: transform 0.3s ease;"
+                            onmouseover="this.style.transform='scale(1.03)'"
+                            onmouseout="this.style.transform='scale(1)'">
+                    </div>
+                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.5rem; font-style: italic;">
+                        Sự phát triển của đồ thị đa tầng khi chèn thêm node mới (hnsw_inseartion.png)
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 6: HNSW Các bước -->
+        <section class="slide" id="slide-6">
+            <div class="slide-number">06</div>
+            <h1 class="fade-in">Thuật toán HNSW</h1>
+            <h2 class="fade-in stagger-1">Quy trình tìm kiếm từng bước (Search Flow)</h2>
+
+            <div class="two-col fade-in stagger-2" style="align-items: center;">
+                <div class="card"
+                    style="height: 100%; display: flex; flex-direction: column; justify-content: center; border-left: 4px solid var(--primary);">
+                    <h3 style="color: var(--primary); margin-bottom: 1rem;">🔍 Quy trình Tìm kiếm (Dựa trên hình minh
+                        họa)</h3>
+                    <p style="font-size: 0.95rem; margin-bottom: 1rem; line-height: 1.6;">
+                        Quy trình tìm kiếm láng giềng gần nhất (ANN) từ tầng cao nhất xuống tầng cơ sở:
+                    </p>
+                    <ul style="font-size: 0.95rem; line-height: 1.8; margin-left: 1.5rem;">
+                        <li><strong>Bước 1 (Khởi điểm ở Layer 4):</strong> Bắt đầu tại <strong>Entry Point</strong>
+                            (node màu vàng ngoài cùng bên phải của Layer 4).</li>
+                        <li><strong>Bước 2 (Tìm láng giềng ở Layer 4):</strong> So sánh khoảng cách và tìm node gần với
+                            Query nhất. Node tìm được (node màu vàng ở giữa Layer 4) trở thành <code>Entry Point</code>
+                            tiếp theo.</li>
+                        <li><strong>Bước 3 (Nhảy xuống Layer 3):</strong> Đi theo đường liên kết dọc (dashed line) xuống
+                            Layer 3 từ điểm bắt đầu mới. Tiếp tục tìm kiếm tham lam (Greedy Search) ở Layer 3 để tìm
+                            node gần hơn.</li>
+                        <li><strong>Bước 4 (Hạ tầng liên tiếp):</strong> Node gần nhất ở Layer 3 trở thành
+                            <code>Entry Point</code> cho Layer 2. Quá trình lặp lại, di chuyển xuống Layer 2 rồi Layer
+                            1.</li>
+                        <li><strong>Bước 5 (Duyệt chi tiết ở Layer 0):</strong> Khi chạm đến Layer 0 (nơi chứa 100% dữ
+                            liệu), duyệt qua các liên kết ngắn để xác định chính xác tập hợp <strong>Top K</strong> láng
+                            giềng gần nhất.</li>
+                    </ul>
+                </div>
+
+                <div style="text-align: center;">
+                    <div style="position: relative; display: inline-block; overflow: hidden; border-radius: 12px;">
+                        <img src="hnsw_graph.png" alt="HNSW Search Flow"
+                            style="max-width: 100%; max-height: 480px; border-radius: 12px; background: white; padding: 10px; border: 1px solid rgba(99, 102, 241, 0.3); box-shadow: 0 10px 30px rgba(0,0,0,0.5); transition: transform 0.3s ease;"
+                            onmouseover="this.style.transform='scale(1.03)'"
+                            onmouseout="this.style.transform='scale(1)'">
+                    </div>
+                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.5rem; font-style: italic;">
+                        Quy trình tìm kiếm HNSW qua các tầng (Tham khảo từ hnsw_graph.png)
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 8: CRUD - Create, Update, Delete -->
+        <section class="slide" id="slide-8">
+            <div class="slide-number">08</div>
+            <h1 class="fade-in">Thao tác CRUD trong ChromaDB</h1>
+            <h2 class="fade-in stagger-1">1. Create | 2. Update | 3. Delete</h2>
+
+            <div class="two-col fade-in stagger-2">
+                <div class="card">
+                    <h3 style="color: var(--success);">CREATE (Thêm dữ liệu)</h3>
+                    <p style="font-size: 0.95rem; margin-bottom: 0.5rem;">Thêm `Document` objects hoặc `text strings`.
+                    </p>
+                    <pre class="code-block"><span class="code-comment"># Cách 1: Thêm danh sách Documents</span>
+vector_store.add_documents([
+    Document(
+        page_content=<span class="code-string">"AI is the future"</span>,
+        metadata={<span class="code-string">"category"</span>: <span class="code-string">"tech"</span>}
+    )
+])
+
+<span class="code-comment"># Cách 2: Thêm trực tiếp text string</span>
+vector_store.add_texts(
+    texts=[<span class="code-string">"Space is vast"</span>],
+    metadatas=[{<span class="code-string">"category"</span>: <span class="code-string">"science"</span>}],
+    ids=[<span class="code-string">"doc1"</span>]
+)</pre>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 1rem;">
+                    <div class="card" style="flex: 1;">
+                        <h3 style="color: var(--warning);">UPDATE (Cập nhật)</h3>
+                        <pre class="code-block" style="margin: 0; padding: 1rem;"><span class="code-comment"># Cập nhật thông qua Document ID</span>
+vector_store.update_document(
+    document_id=<span class="code-string">"doc1"</span>,
+    document=Document(
+        page_content=<span class="code-string">"Updated Content"</span>
+    )
+)</pre>
+                    </div>
+                    <div class="card" style="flex: 1;">
+                        <h3 style="color: #ef4444;">DELETE (Xóa)</h3>
+                        <pre class="code-block" style="margin: 0; padding: 1rem;"><span class="code-comment"># Xóa theo ID</span>
+vector_store.delete(ids=[<span class="code-string">"doc1"</span>])
+
+<span class="code-comment"># Xóa theo metadata filter</span>
+vector_store.delete(where={<span class="code-string">"category"</span>: <span class="code-string">"tech"</span>})</pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 9: CRUD - Read -->
+        <section class="slide" id="slide-9">
+            <div class="slide-number">09</div>
+            <h1 class="fade-in">Thao tác CRUD trong ChromaDB</h1>
+            <h2 class="fade-in stagger-1">4. Read (Truy vấn)</h2>
+
+            <div class="card fade-in stagger-2" style="margin-bottom: 1.5rem;">
+                <h3 style="color: var(--primary);">Similarity Search (Cosine / L2 distance)</h3>
+                <pre class="code-block"><span class="code-comment"># Tìm kiếm documents tương tự nhất</span>
+results = vector_store.similarity_search(query=<span class="code-string">"machine learning"</span>, k=3)
+
+<span class="code-comment"># Tìm kiếm kèm theo filter metadata</span>
+filtered_results = vector_store.similarity_search(
+    query=<span class="code-string">"beautiful"</span>, k=3, filter={<span class="code-string">"category"</span>: <span class="code-string">"nature"</span>}
+)
+
+<span class="code-comment"># Trả về kèm distance score (càng thấp càng giống)</span>
+results_with_score = vector_store.similarity_search_with_score(query, k=3)</pre>
+            </div>
+
+            <div class="card fade-in stagger-3">
+                <h3 style="color: var(--secondary);">Max Marginal Relevance (MMR) Search</h3>
+                <p style="font-size: 0.95rem; margin-bottom: 0.5rem;">Cân bằng giữa sự liên quan (Relevance) và sự đa
+                    dạng (Diversity) của tập kết quả.</p>
+                <pre class="code-block">mmr_results = vector_store.max_marginal_relevance_search(
+    query=<span class="code-string">"computer science"</span>,
+    k=3,            <span class="code-comment"># Số kết quả trả về cuối cùng</span>
+    fetch_k=20,     <span class="code-comment"># Số kết quả lấy thô ban đầu từ Vector DB</span>
+    lambda_mult=0.5 <span class="code-comment"># Hệ số (0: Ưu tiên đa dạng, 1: Ưu tiên liên quan)</span>
+)</pre>
+            </div>
+        </section>
+
+        <!-- Slide 10: MMR Khái niệm & Công thức -->
+        <section class="slide" id="slide-10">
+            <div class="slide-number">10</div>
+            <h1 class="fade-in">Thuật toán MMR</h1>
+            <h2 class="fade-in stagger-1">2.1 Khái niệm & Công thức tính MMR Score</h2>
+
+            <p class="fade-in stagger-2">
+                <strong>Maximal Marginal Relevance (MMR)</strong> là thuật toán giúp cân bằng giữa độ liên quan
+                (Relevance) và sự đa dạng (Diversity) khi truy xuất dữ liệu, giảm thiểu các kết quả bị trùng lặp về mặt
+                nội dung.
+            </p>
+
+            <div class="card fade-in stagger-3"
+                style="margin: 2rem 0; padding: 2rem; background: rgba(30, 41, 59, 0.9);">
+                <h3 style="text-align: center; color: var(--accent); font-size: 2rem;">
+                    MMR = Argmax [ <span style="color: var(--primary);">λ * Sim(Q, D)</span> - <span
+                        style="color: var(--warning);">(1 - λ) * Max_Sim(D, D_selected)</span> ]
+                </h3>
+            </div>
+
+            <div class="two-col fade-in stagger-4">
+                <div>
+                    <h3 style="color: var(--secondary);">Các thành phần:</h3>
+                    <ul>
+                        <li><strong>Q:</strong> Câu query (truy vấn).</li>
+                        <li><strong>D:</strong> Document đang xem xét.</li>
+                        <li><strong>D_selected:</strong> Tập các Document đã được chọn.</li>
+                        <li><strong>λ (lambda):</strong> Trọng số Trade-off (0.0 → 1.0).</li>
+                    </ul>
+                </div>
+                <div class="card" style="padding: 1.5rem;">
+                    <h3 style="color: var(--success);">Ý nghĩa của λ:</h3>
+                    <ul style="margin-left: 1.5rem; color: var(--text-muted); line-height: 1.8;">
+                        <li><strong>λ = 1:</strong> Kết quả hoàn toàn dựa vào độ liên quan (tương đương Similarity
+                            Search thông thường).</li>
+                        <li><strong>λ = 0:</strong> Hoàn toàn ưu tiên sự đa dạng (Penalty tối đa với các nội dung giống
+                            nhau).</li>
+                        <li><strong>λ = 0.5:</strong> Cân bằng tốt nhất.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 11: MMR Ví dụ -->
+        <section class="slide" id="slide-11" style="padding-top: 6rem; overflow-y: auto;">
+            <div class="slide-number">11</div>
+            <h1 class="fade-in">Thuật toán MMR</h1>
+            <h2 class="fade-in stagger-1">2.2 Quá trình tính toán chi tiết (Top K = 2, λ = 0.5)</h2>
+
+            <div class="card fade-in stagger-2" style="padding: 1.5rem; margin-bottom: 1.5rem;">
+                <h3 style="color: var(--secondary);">Ngữ cảnh: Tìm kiếm "Apple" (Công ty công nghệ)</h3>
+                <p style="font-size: 1rem; margin-bottom: 0.5rem;">Giả sử có 5 Documents, điểm <code>Sim(Q, D)</code>
+                    ban đầu như sau:</p>
+                <div class="two-col" style="gap: 1rem;">
+                    <ul
+                        style="margin-left: 2rem; color: var(--text-muted); font-size: 0.95rem; line-height: 1.6; list-style-type: decimal;">
+                        <li><strong>D1:</strong> "Apple ra mắt iPhone 15 mới" <span style="color: var(--primary);">(Sim:
+                                0.90)</span></li>
+                        <li><strong>D2:</strong> "Thiết kế của iPhone 15 rất đẹp" <span
+                                style="color: var(--primary);">(Sim: 0.88)</span></li>
+                        <li><strong>D3:</strong> "Doanh thu Apple tăng mạnh nhờ iPhone" <span
+                                style="color: var(--primary);">(Sim: 0.85)</span></li>
+                    </ul>
+                    <ul style="margin-left: 2rem; color: var(--text-muted); font-size: 0.95rem; line-height: 1.6; list-style-type: decimal;"
+                        start="4">
+                        <li><strong>D4:</strong> "Tranh cãi bản quyền logo quả táo" <span
+                                style="color: var(--primary);">(Sim: 0.70)</span></li>
+                        <li><strong>D5:</strong> "Quả táo là trái cây giàu vitamin" <span
+                                style="color: var(--primary);">(Sim: 0.50)</span></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="card fade-in stagger-3"
+                style="border-left: 4px solid var(--success); padding: 1.5rem; margin-bottom: 1.5rem;">
+                <h3 style="color: var(--success); font-size: 1.2rem;">Lần 1: Chọn phần tử đầu tiên</h3>
+                <p style="font-size: 0.95rem; margin-top: 0.5rem;">Tập <code>Selected</code> đang rỗng, chọn Document có
+                    <code>Sim(Q, D)</code> cao nhất.
+                </p>
+                <p style="margin-left: 1.5rem; color: var(--text-muted); font-size: 0.95rem;">👉 Max Sim = D1 (0.90) ->
+                    <strong>Chọn D1</strong>. Tập Selected = <strong>[D1]</strong>.
+                </p>
+            </div>
+
+            <div class="card fade-in stagger-4" style="border-left: 4px solid var(--warning); padding: 1.5rem;">
+                <h3 style="color: var(--warning); font-size: 1.2rem;">Lần 2: Tính toán & Phạt trùng lặp (Penalty)</h3>
+                <p style="font-size: 0.9rem;">Công thức: <code>Score = 0.5 * Sim(Q, D) - 0.5 * Sim(D, D1)</code></p>
+
+                <table class="table-container"
+                    style="background: rgba(0,0,0,0.2); font-size: 0.85rem; margin-top: 1rem;">
+                    <thead>
+                        <tr>
+                            <th>Doc</th>
+                            <th>Sim(Q, D)</th>
+                            <th>Sim(D, D1) (Độ trùng lặp)</th>
+                            <th>Tính toán MMR Score</th>
+                            <th>Kết quả</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>D2</strong></td>
+                            <td>0.88</td>
+                            <td><span style="color:#ef4444;">0.95</span> (Rất giống vì cùng iPhone)</td>
+                            <td><code>0.5 * 0.88 - 0.5 * 0.95</code> = 0.440 - 0.475</td>
+                            <td><strong style="color:#ef4444;">-0.035</strong></td>
+                        </tr>
+                        <tr>
+                            <td><strong>D3</strong></td>
+                            <td>0.85</td>
+                            <td><span style="color:#ef4444;">0.80</span> (Khá giống vì nói về iPhone)</td>
+                            <td><code>0.5 * 0.85 - 0.5 * 0.80</code> = 0.425 - 0.400</td>
+                            <td><strong>0.025</strong></td>
+                        </tr>
+                        <tr>
+                            <td><strong>D4</strong></td>
+                            <td>0.70</td>
+                            <td><span style="color:var(--success);">0.10</span> (Khác biệt hoàn toàn)</td>
+                            <td><code>0.5 * 0.70 - 0.5 * 0.10</code> = 0.350 - 0.050</td>
+                            <td><strong style="color: var(--success); font-size: 1.1rem;">0.300 (Max)</strong></td>
+                        </tr>
+                        <tr>
+                            <td><strong>D5</strong></td>
+                            <td>0.50</td>
+                            <td><span style="color:var(--success);">0.05</span> (Khác biệt hoàn toàn)</td>
+                            <td><code>0.5 * 0.50 - 0.5 * 0.05</code> = 0.250 - 0.025</td>
+                            <td><strong>0.225</strong></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p style="margin-top: 1rem; font-size: 0.95rem; color: var(--text-muted);">
+                    👉 <strong>D4</strong> có MMR Score cao nhất (0.300) vì nó có điểm Sim tốt (0.70) và <strong>độ
+                        trùng lặp cực thấp</strong> với D1 (0.10).<br />
+                    👉 Hành động: <strong>Chọn D4</strong>. Tập Selected = <strong>[D1, D4]</strong>.
+                </p>
+                <div style="background: rgba(16, 185, 129, 0.1); padding: 1rem; border-radius: 8px; margin-top: 1rem;">
+                    <p style="color: var(--success); font-weight: bold; margin: 0;">✅ Kết luận (Top 2):</p>
+                    <p style="font-size: 0.95rem; margin-top: 0.5rem;">Thay vì chọn <strong>[D1, D2]</strong> (cùng nội
+                        dung iPhone), thuật toán chọn <strong>[D1, D4]</strong> giúp ngữ cảnh đa dạng, bao quát hơn.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 12: Agent cần MMR -->
+        <section class="slide" id="slide-12">
+            <div class="slide-number">12</div>
+            <h1 class="fade-in">Tại sao Agent cần MMR?</h1>
+            <h2 class="fade-in stagger-1">Case study: Keyword-Suggestion Graph</h2>
+
+            <div class="diagram-container fade-in stagger-2" style="padding: 2rem;">
+                <h3 style="color: var(--warning); margin-bottom: 1rem;">Vấn đề của Top-K Similarity:</h3>
+                <p>
+                    Trong bước `query_and_sample_products`, ta lấy top 100 sản phẩm từ Clickhouse. Nếu chỉ truyền nguyên
+                    top 10 kết quả giống nhau nhất vào LLM để refine keywords (`refine_keywords`), Agent sẽ bị "thiên
+                    kiến" (bias) do 10 sản phẩm đó có thể là 10 biến thể màu sắc của cùng 1 mẫu điện thoại. Agent bị mất
+                    đi góc nhìn bao quát toàn bộ thị trường.
+                </p>
+            </div>
+
+            <div class="card fade-in stagger-3" style="border-left: 5px solid var(--success);">
+                <h3 style="color: var(--success);">Giải pháp bằng MMR (`diversity_sample`):</h3>
+                <p style="margin-bottom: 1rem;">
+                    Bằng cách áp dụng toán học của MMR (thông qua embeddings của 100 sản phẩm đó), ta trích xuất một tập
+                    con (vd: top_k=10 hoặc 15) đại diện đầy đủ nhất, đa dạng nhất về các dòng sản phẩm hiện có trong kết
+                    quả thô.
+                </p>
+                <ul>
+                    <li><strong>Giảm thiểu số token</strong> truyền vào Prompt của LLM.</li>
+                    <li>Giúp LLM Agent có <strong>"Context đa dạng"</strong> để suy diễn ra danh sách `include/exclude
+                        keywords` tối ưu, chính xác nhất mà không bị lặp.</li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- Slide 13: FAISS & Reranking -->
+        <section class="slide" id="slide-13">
+            <div class="slide-number">13</div>
+            <h1 class="fade-in">Nâng cao chất lượng truy vấn</h1>
+            <h2 class="fade-in stagger-1">Giới thiệu FAISS & Re-ranking Pipeline</h2>
+
+            <div class="two-col fade-in stagger-2">
+                <div class="card">
+                    <h3 style="color: var(--primary);">1. Facebook AI Similarity Search (FAISS)</h3>
+                    <p style="font-size: 1rem;">
+                        Là thư viện (library) chuyên dụng cho Similarity Search siêu tốc, được tối ưu cho GPU. Không
+                        giống như Vector DB thông thường, FAISS cung cấp các kỹ thuật Index cực kỳ mạnh mẽ để nén và
+                        giảm RAM.
+                    </p>
+                    <ul style="font-size: 1rem; margin-top: 1rem; line-height: 1.6;">
+                        <li><strong>IVF (Inverted File):</strong> Phân cụm (Clustering) không gian vector, chỉ quét các
+                            cụm gần query nhất thay vì toàn bộ.</li>
+                        <li><strong>PQ (Product Quantization):</strong> Nén vector (ví dụ từ 768 chiều -> vài byte) để
+                            tiết kiệm hàng chục lần bộ nhớ mà tốc độ vẫn cực nhanh.</li>
+                    </ul>
+                </div>
+
+                <div class="card" style="border-color: var(--accent);">
+                    <h3 style="color: var(--accent);">2. Re-ranking (Cross-Encoder)</h3>
+                    <p style="font-size: 1rem;">
+                        Bi-Encoder (tìm kiếm vector bình thường) rất nhanh nhưng có thể bỏ lỡ ngữ cảnh tinh tế.
+                        <strong>Re-ranking</strong> giải quyết bằng mô hình chấm điểm chéo cực kỳ chính xác.
+                    </p>
+                    <div style="background: rgba(0,0,0,0.3); padding: 1rem; border-radius: 8px; margin-top: 1rem;">
+                        <p style="font-weight: bold; color: var(--warning); margin-bottom: 0.5rem;">Kiến trúc RAG Tiêu
+                            chuẩn (2-Stage):</p>
+                        <ol style="margin-left: 1.5rem; color: #cbd5e1; font-size: 0.95rem; line-height: 1.6;">
+                            <li><strong>Stage 1 (Retrieve):</strong> Dùng FAISS/ChromaDB lấy Top 100 Document nhanh nhất
+                                (dùng HNSW).</li>
+                            <li><strong>Stage 2 (Re-rank):</strong> Dùng Cross-Encoder (như BGE-Reranker, Cohere) đọc kỹ
+                                <strong>từng cặp</strong> (Query + Document) cùng lúc để chấm điểm lại. Chọn ra Top 5
+                                trả về cho LLM.
+                            </li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 7: So sánh HNSW vs Flat -->
+        <section class="slide" id="slide-7">
+            <div class="slide-number">07</div>
+            <h1 class="fade-in">Thuật toán Tìm kiếm Vector</h1>
+            <h2 class="fade-in stagger-1">So sánh HNSW vs Flat Index</h2>
+
+            <table class="table-container fade-in stagger-2 card" style="background: rgba(30, 41, 59, 0.8);">
+                <thead>
+                    <tr>
+                        <th>Đặc điểm</th>
+                        <th>Flat Index (Brute Force)</th>
+                        <th>HNSW (Graph-based ANN)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Cấu trúc dữ liệu</strong></td>
+                        <td>Mảng phẳng (1D Array), không đánh chỉ mục</td>
+                        <td>Đồ thị đa tầng phức tạp (Multi-layer Graph)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Cách quét</strong></td>
+                        <td>Duyệt toàn bộ (Exhaustive search)</td>
+                        <td>Tìm đường ngắn nhất (Greedy graph traversal)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Tốc độ (Độ phức tạp)</strong></td>
+                        <td><span style="color: #ef4444;">Chậm - O(N)</span></td>
+                        <td><span style="color: var(--success);">Rất nhanh - O(log N)</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Độ chính xác</strong></td>
+                        <td>Tuyệt đối 100% (kNN - Exact Match)</td>
+                        <td>Gần đúng (ANN - Approximate), có thể tinh chỉnh</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Chi phí bộ nhớ (RAM)</strong></td>
+                        <td><span style="color: var(--success);">Thấp</span> (Chỉ lưu Vector)</td>
+                        <td><span style="color: #ef4444;">Cao</span> (Lưu Vector + Links đồ thị)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Use-case phù hợp</strong></td>
+                        <td>Dữ liệu nhỏ, cần độ chính xác tuyệt đối</td>
+                        <td>Dữ liệu lớn, hệ thống Real-time (Chatbot, Search)</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const dots = document.querySelectorAll('.nav-dot');
+            const slides = document.querySelectorAll('.slide');
+
+            dots.forEach(dot => {
+                dot.addEventListener('click', () => {
+                    const targetId = dot.getAttribute('data-slide');
+                    const targetSlide = document.getElementById(`slide-${targetId}`);
+
+                    if (targetSlide) {
+                        targetSlide.scrollIntoView({ behavior: 'smooth' });
+                    }
+                });
+            });
+
+            const observerOptions = { root: null, rootMargin: '0px', threshold: 0.5 };
+
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const slideId = entry.target.id.split('-')[1];
+                        dots.forEach(dot => dot.classList.remove('active'));
+                        const activeDot = document.querySelector(`.nav-dot[data-slide="${slideId}"]`);
+                        if (activeDot) activeDot.classList.add('active');
+
+                        // Retrigger animations
+                        const elements = entry.target.querySelectorAll('.fade-in');
+                        elements.forEach(el => {
+                            el.style.animation = 'none';
+                            el.offsetHeight; /* trigger reflow */
+                            el.style.animation = null;
+                        });
+                    }
+                });
+            }, observerOptions);
+
+            slides.forEach(slide => observer.observe(slide));
+        });
+    </script>
+</body>
+
+</html>

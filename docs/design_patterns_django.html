@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ứng dụng Design Patterns trong Django</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #6366f1;
+            --secondary: #22d3ee;
+            --accent: #f472b6;
+            --dark: #0f172a;
+            --dark-light: #1e293b;
+            --text: #e2e8f0;
+            --text-muted: #94a3b8;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --decorator: #ec4899;
+            --adapter: #8b5cf6;
+            --strategy: #06b6d4;
+            --factory: #f97316;
+            --facade: #14b8a6;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, var(--dark) 0%, var(--dark-light) 100%);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        .nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(20px);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(99, 102, 241, 0.2);
+        }
+
+        .nav-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-dots {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .nav-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--dark-light);
+            border: 2px solid var(--primary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .nav-dot.active {
+            background: var(--primary);
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.5);
+        }
+
+        .slides-container {
+            padding-top: 80px;
+        }
+
+        .slide {
+            min-height: 100vh;
+            padding: 3rem 5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+        }
+
+        .slide-number {
+            position: absolute;
+            bottom: 2rem;
+            right: 2rem;
+            font-size: 4rem;
+            font-weight: 700;
+            color: rgba(99, 102, 241, 0.1);
+        }
+
+        h1 {
+            font-size: 3rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            background: linear-gradient(135deg, #fff 0%, var(--text) 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        h2 {
+            font-size: 2rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--secondary);
+        }
+
+        h3 {
+            font-size: 1.3rem;
+            font-weight: 500;
+            margin-bottom: 0.75rem;
+            color: var(--primary);
+        }
+
+        p {
+            font-size: 1.1rem;
+            line-height: 1.7;
+            color: var(--text-muted);
+        }
+
+        .card {
+            background: rgba(30, 41, 59, 0.5);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            border-radius: 16px;
+            padding: 1.5rem;
+            backdrop-filter: blur(10px);
+        }
+
+        .diagram-container {
+            background: rgba(15, 23, 42, 0.8);
+            border-radius: 16px;
+            padding: 2rem;
+            margin: 1.5rem 0;
+            border: 1px solid rgba(99, 102, 241, 0.3);
+        }
+
+        .flow-diagram {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .flow-vertical {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .flow-box {
+            padding: 1rem 1.5rem;
+            border-radius: 10px;
+            font-weight: 500;
+            text-align: center;
+            min-width: 130px;
+            font-size: 0.9rem;
+        }
+
+        .flow-box.small {
+            min-width: 100px;
+            padding: 0.75rem 1rem;
+            font-size: 0.8rem;
+        }
+
+        .flow-box.client {
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+        }
+
+        .flow-box.auth {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+        }
+
+        .flow-box.perm {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+        }
+
+        .flow-box.throttle {
+            background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+        }
+
+        .flow-box.view {
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+        }
+
+        .flow-box.decorator {
+            background: linear-gradient(135deg, #ec4899, #be185d);
+        }
+
+        .flow-box.service {
+            background: linear-gradient(135deg, #14b8a6, #0d9488);
+        }
+
+        .flow-box.adapter {
+            background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+        }
+
+        .flow-box.strategy {
+            background: linear-gradient(135deg, #06b6d4, #0891b2);
+        }
+
+        .flow-box.external {
+            background: linear-gradient(135deg, #10b981, #059669);
+        }
+
+        .arrow {
+            font-size: 1.5rem;
+            color: var(--secondary);
+        }
+
+        .arrow-down {
+            transform: rotate(90deg);
+        }
+
+        .class-badge {
+            display: inline-block;
+            padding: 0.2rem 0.5rem;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-left: 0.5rem;
+        }
+
+        .tag {
+            display: inline-block;
+            padding: 0.4rem 0.8rem;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin: 0.2rem;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.3), rgba(139, 92, 246, 0.3));
+            border: 1px solid var(--primary);
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .summary-card {
+            background: rgba(30, 41, 59, 0.6);
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+            border: 1px solid rgba(99, 102, 241, 0.2);
+        }
+
+        .summary-icon {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .summary-number {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .summary-label {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        pre.code-block {
+            background: #0d1117;
+            border-radius: 10px;
+            padding: 1.25rem;
+            margin: 0.75rem 0;
+            font-family: 'Fira Code', 'Consolas', monospace;
+            font-size: 0.75rem;
+            overflow-x: auto;
+            border: 1px solid #30363d;
+            line-height: 1.4;
+            white-space: pre;
+            color: #c9d1d9;
+        }
+
+        .code-block .keyword {
+            color: #ff7b72;
+        }
+
+        .code-block .class-name {
+            color: #f0883e;
+        }
+
+        .code-block .method {
+            color: #d2a8ff;
+        }
+
+        .code-block .string {
+            color: #a5d6ff;
+        }
+
+        .code-block .comment {
+            color: #8b949e;
+            font-style: italic;
+        }
+
+        .code-block .decorator {
+            color: #f472b6;
+        }
+
+        .code-block .param {
+            color: #79c0ff;
+        }
+
+        .code-block .django {
+            color: #ffa657;
+        }
+
+        .definition-box {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(139, 92, 246, 0.1));
+            border-left: 4px solid var(--primary);
+            padding: 1.25rem;
+            border-radius: 0 10px 10px 0;
+            margin: 1rem 0;
+        }
+
+        .definition-box h4 {
+            color: var(--secondary);
+            margin-bottom: 0.5rem;
+            font-size: 1rem;
+        }
+
+        .definition-box p {
+            font-size: 0.95rem;
+            margin: 0;
+        }
+
+        .django-class {
+            background: linear-gradient(135deg, rgba(255, 166, 87, 0.2), rgba(255, 166, 87, 0.1));
+            border: 1px solid #ffa657;
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            margin: 0.5rem 0;
+        }
+
+        .django-class code {
+            color: #ffa657;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.85rem;
+        }
+
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.6s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .stagger-1 {
+            animation-delay: 0.1s;
+        }
+
+        .stagger-2 {
+            animation-delay: 0.2s;
+        }
+
+        .stagger-3 {
+            animation-delay: 0.3s;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-muted);
+            border-top: 1px solid rgba(99, 102, 241, 0.2);
+        }
+
+        @media (max-width: 768px) {
+            .slide {
+                padding: 2rem;
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            .two-col {
+                grid-template-columns: 1fr;
+            }
+
+            .flow-diagram {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="nav">
+        <div class="nav-title">Design Patterns trong Django - metric_market</div>
+        <div class="nav-dots">
+            <div class="nav-dot active" data-slide="1"></div>
+            <div class="nav-dot" data-slide="2"></div>
+            <div class="nav-dot" data-slide="3"></div>
+            <div class="nav-dot" data-slide="4"></div>
+            <div class="nav-dot" data-slide="5"></div>
+            <div class="nav-dot" data-slide="6"></div>
+            <div class="nav-dot" data-slide="7"></div>
+            <div class="nav-dot" data-slide="8"></div>
+            <div class="nav-dot" data-slide="9"></div>
+            <div class="nav-dot" data-slide="10"></div>
+            <div class="nav-dot" data-slide="11"></div>
+            <div class="nav-dot" data-slide="12"></div>
+            <div class="nav-dot" data-slide="13"></div>
+            <div class="nav-dot" data-slide="14"></div>
+            <div class="nav-dot" data-slide="15"></div>
+        </div>
+    </nav>
+
+    <div class="slides-container">
+        <!-- Slide 1: Introduction -->
+        <section class="slide" id="slide-1">
+            <div class="slide-number">01</div>
+            <h1 class="fade-in">Ứng dụng Design Patterns trong Django</h1>
+            <h2 class="fade-in stagger-1">Case Study: metric_market Application</h2>
+
+            <p class="fade-in stagger-2" style="margin: 1.5rem 0; max-width: 900px;">
+                Phân tích các design patterns được áp dụng trong ứng dụng Django REST Framework
+                để xây dựng API analytics có khả năng mở rộng, dễ bảo trì và tuân thủ nguyên tắc SOLID.
+            </p>
+
+            <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.5rem;" class="fade-in stagger-2">
+                <span class="tag">🏛️ Facade</span>
+                <span class="tag">🎨 Decorator</span>
+                <span class="tag">🔄 Adapter</span>
+                <span class="tag">🎯 Strategy</span>
+                <span class="tag">🏭 Factory</span>
+                <span class="tag">📋 Template Method</span>
+                <span class="tag">💉 Dependency Injection</span>
+            </div>
+
+            <div class="summary-grid fade-in stagger-3">
+                <div class="summary-card">
+                    <div class="summary-icon">📁</div>
+                    <div class="summary-number">7</div>
+                    <div class="summary-label">Design Patterns</div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-icon">🏗️</div>
+                    <div class="summary-number">5</div>
+                    <div class="summary-label">ViewSets</div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-icon">⚙️</div>
+                    <div class="summary-number">10+</div>
+                    <div class="summary-label">Services</div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-icon">🔧</div>
+                    <div class="summary-number">3</div>
+                    <div class="summary-label">Decorators</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 2: Architecture Overview -->
+        <section class="slide" id="slide-2">
+            <div class="slide-number">02</div>
+            <h1 class="fade-in">Kiến trúc chi tiết Request Flow</h1>
+            <h2 class="fade-in stagger-1">Từ Client đến External API</h2>
+
+            <div class="diagram-container fade-in stagger-2" style="position: relative;">
+                <!-- Row 1: Client -> Decorator -->
+                <div style="display: flex; align-items: center; justify-content: center; gap: 0.5rem; flex-wrap: wrap;">
+                    <div class="flow-box client">
+                        <div>🌐</div>
+                        <div><strong>Client</strong></div>
+                        <div style="font-size: 0.65rem;">HTTP Request</div>
+                    </div>
+                    <span class="arrow">→</span>
+                    <div class="flow-box auth">
+                        <div>🔐</div>
+                        <div><strong>Authentication</strong></div>
+                        <div style="font-size: 0.65rem;">TokenAuthentication</div>
+                    </div>
+                    <span class="arrow">→</span>
+                    <div class="flow-box perm">
+                        <div>🛡️</div>
+                        <div><strong>Permission</strong></div>
+                        <div style="font-size: 0.65rem;">HasTopupPoints</div>
+                    </div>
+                    <span class="arrow">→</span>
+                    <div class="flow-box throttle">
+                        <div>⏱️</div>
+                        <div><strong>Throttle</strong></div>
+                        <div style="font-size: 0.65rem;">Rate Limit</div>
+                    </div>
+                    <span class="arrow">→</span>
+                    <div class="flow-box decorator" style="position: relative;">
+                        <div>🎨</div>
+                        <div><strong>Decorator</strong></div>
+                        <div style="font-size: 0.65rem;">@DeductPoints</div>
+                        <!-- Down Arrow attached to Decorator box -->
+                        <div style="position: absolute; bottom: -45px; left: 50%; transform: translateX(-50%);">
+                            <span style="font-size: 1.3rem; color: var(--secondary);">↓</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Spacer for arrow -->
+                <div style="height: 70px;"></div>
+
+                <!-- Row 2: Data Platform <- ViewSet -->
+                <div style="display: flex; align-items: center; justify-content: center; gap: 0.5rem; flex-wrap: wrap;">
+                    <div class="flow-box external">
+                        <div>🗄️</div>
+                        <div><strong>Data Platform</strong></div>
+                        <div style="font-size: 0.65rem;">External API</div>
+                    </div>
+                    <span class="arrow">←</span>
+                    <div class="flow-box strategy">
+                        <div>🎯</div>
+                        <div><strong>Strategy</strong></div>
+                        <div style="font-size: 0.65rem;">SearchClient</div>
+                    </div>
+                    <span class="arrow">←</span>
+                    <div class="flow-box adapter">
+                        <div>🔄</div>
+                        <div><strong>Adapter</strong></div>
+                        <div style="font-size: 0.65rem;">PayloadAdapter</div>
+                    </div>
+                    <span class="arrow">←</span>
+                    <div class="flow-box service">
+                        <div>🏛️</div>
+                        <div><strong>Service</strong></div>
+                        <div style="font-size: 0.65rem;">Facade</div>
+                    </div>
+                    <span class="arrow">←</span>
+                    <div class="flow-box view">
+                        <div>📦</div>
+                        <div><strong>ViewSet</strong></div>
+                        <div style="font-size: 0.65rem;">post()</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="definition-box fade-in stagger-3">
+                <h4>💡 Django REST Framework Pipeline</h4>
+                <p>Mỗi request đi qua nhiều layers: <strong>Authentication</strong> → <strong>Permission</strong> →
+                    <strong>Throttle</strong> → <strong>View</strong>. Các Design Patterns được áp dụng ở từng layer
+                    để tách biệt concerns và tăng khả năng tái sử dụng.
+                </p>
+            </div>
+        </section>
+
+        <!-- Slide 3: Template Method Pattern - Definition -->
+        <section class="slide" id="slide-3">
+            <div class="slide-number">13</div>
+            <h1 class="fade-in">📋 Template Method Pattern</h1>
+            <h2 class="fade-in stagger-1">Algorithm skeleton với customizable steps</h2>
+
+            <div class="two-col fade-in stagger-2">
+                <div>
+                    <div class="definition-box">
+                        <h4>📖 Định nghĩa</h4>
+                        <p><strong>Template Method Pattern</strong> định nghĩa skeleton của algorithm trong base class,
+                            nhưng cho phép subclasses override các steps cụ thể mà không thay đổi cấu trúc tổng thể.
+                            Base class điều khiển flow, subclass customize behavior.</p>
+                    </div>
+
+                    <div class="django-class" style="margin-top: 1rem;">
+                        <strong>Django Base Classes:</strong><br>
+                        <code>IsAuthenticated</code> - DRF permission<br>
+                        <code>BasePermission</code> - DRF base class<br>
+                        Template Method cho phép customize từng bước permission check
+                    </div>
+                </div>
+
+                <div class="diagram-container" style="margin: 0;">
+                    <h3 style="text-align: center; margin-bottom: 1rem;">Template Method Flow</h3>
+                    <div class="flow-vertical" style="gap: 0.5rem;">
+                        <div class="flow-box view" style="min-width: 200px;">
+                            <div><strong>has_permission()</strong></div>
+                            <div style="font-size: 0.65rem;">Template Method</div>
+                        </div>
+                        <span class="arrow arrow-down">→</span>
+                        <div class="flow-box perm" style="min-width: 200px;">
+                            <div>1. Check Authentication</div>
+                            <div style="font-size: 0.65rem;">super().has_permission()</div>
+                        </div>
+                        <span class="arrow arrow-down">→</span>
+                        <div class="flow-box auth" style="min-width: 200px;">
+                            <div>2. Check Expiration</div>
+                            <div style="font-size: 0.65rem;">Fixed step</div>
+                        </div>
+                        <span class="arrow arrow-down">→</span>
+                        <div class="flow-box strategy" style="min-width: 200px; border: 2px dashed #06b6d4;">
+                            <div>3. Hook Method</div>
+                            <div style="font-size: 0.65rem;">Subclass override</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 4: Template Method Pattern - Implementation -->
+        <section class="slide" id="slide-4">
+            <div class="slide-number">14</div>
+            <h1 class="fade-in">📋 Template Method - Implementation</h1>
+
+            <div class="card fade-in stagger-1">
+                <h3 style="color: var(--primary);">📁 permissions/base.py</h3>
+                <pre class="code-block"><span class="keyword">from</span> <span class="django">rest_framework.permissions</span> <span class="keyword">import</span> IsAuthenticated
+
+<span class="keyword">class</span> <span class="class-name">MetricBasePermission</span>(<span class="django">IsAuthenticated</span>):
+    <span class="string">"""Template Method - định nghĩa skeleton algorithm"""</span>
+
+    <span class="keyword">def</span> <span class="method">has_permission</span>(<span class="param">self</span>, request, view):  <span class="comment"># Template Method</span>
+        <span class="comment"># Step 1: Check authentication (fixed - call parent)</span>
+        <span class="keyword">if not</span> <span class="keyword">super</span>().has_permission(request, view):
+            <span class="keyword">raise</span> PermissionDenied(<span class="string">"User not authenticated"</span>)
+        
+        <span class="comment"># Step 2: Check account expiration (fixed step)</span>
+        <span class="keyword">if</span> user.end_query_time < timezone.now():
+            <span class="keyword">raise</span> PermissionDenied(<span class="string">"Account expired"</span>)
+        
+        <span class="comment"># Step 3: Check package (fixed step)</span>
+        <span class="keyword">if not</span> user.package:
+            <span class="keyword">raise</span> PermissionDenied(<span class="string">"No active package"</span>)
+        
+        <span class="comment"># Step 4: Hook method - subclass có thể override</span>
+        <span class="keyword">if not</span> <span class="param">self</span>.is_valid(user.package, request.data):
+            <span class="keyword">raise</span> PermissionDenied(<span class="string">"Validation failed"</span>)
+        
+        <span class="keyword">return</span> <span class="keyword">True</span>
+    
+    <span class="keyword">def</span> <span class="method">is_valid</span>(<span class="param">self</span>, package, data):  <span class="comment"># Hook method - default implementation</span>
+        <span class="keyword">return</span> <span class="keyword">True</span></pre>
+            </div>
+
+            <div class="card fade-in stagger-2" style="margin-top: 1rem;">
+                <h3 style="color: var(--secondary);">💡 Subclass override hook method</h3>
+                <pre class="code-block"><span class="keyword">class</span> <span class="class-name">HasDateRangePermission</span>(MetricBasePermission):
+    <span class="string">"""Subclass override hook method để custom validation"""</span>
+    
+    <span class="keyword">def</span> <span class="method">is_valid</span>(<span class="param">self</span>, package, data):  <span class="comment"># Override hook method</span>
+        <span class="comment"># Custom logic: validate date range theo package</span>
+        max_days = package.max_date_range_days
+        requested_days = (data[<span class="string">'end_date'</span>] - data[<span class="string">'start_date'</span>]).days
+        <span class="keyword">return</span> requested_days <= max_days</pre>
+            </div>
+        </section>
+
+        <!-- Slide 5: Factory Pattern - Definition -->
+        <section class="slide" id="slide-5">
+            <div class="slide-number">11</div>
+            <h1 class="fade-in">🏭 Factory Pattern</h1>
+            <h2 class="fade-in stagger-1">Dynamic object creation</h2>
+
+            <div class="two-col fade-in stagger-2">
+                <div>
+                    <div class="definition-box">
+                        <h4>📖 Định nghĩa</h4>
+                        <p><strong>Factory Pattern</strong> cung cấp interface để tạo objects mà không cần
+                            chỉ định class cụ thể. Đóng gói logic tạo object, cho phép tạo objects linh hoạt
+                            dựa trên parameters hoặc configuration.</p>
+                    </div>
+
+                    <div class="django-class" style="margin-top: 1rem;">
+                        <strong>Django Base Classes:</strong><br>
+                        <code>BaseThrottle</code> - DRF base class<br>
+                        Factory tạo dynamic throttle classes với<br>
+                        rate limits khác nhau (minute/day/month)
+                    </div>
+                </div>
+
+                <div class="diagram-container" style="margin: 0;">
+                    <h3 style="text-align: center; margin-bottom: 1rem;">Factory Flow</h3>
+                    <div class="flow-vertical" style="gap: 0.75rem;">
+                        <div class="flow-box client" style="min-width: 200px;">
+                            <div><strong>Config Input</strong></div>
+                            <div style="font-size: 0.7rem;">minute=120, day=1200</div>
+                        </div>
+                        <span class="arrow arrow-down">→</span>
+                        <div class="flow-box"
+                            style="background: linear-gradient(135deg, #f97316, #ea580c); min-width: 200px;">
+                            <div><strong>create_throttles()</strong></div>
+                            <div style="font-size: 0.7rem;">Factory Function</div>
+                        </div>
+                        <span class="arrow arrow-down">→</span>
+                        <div style="display: flex; gap: 0.5rem;">
+                            <div class="flow-box small throttle">MinuteThrottle</div>
+                            <div class="flow-box small throttle">DayThrottle</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 6: Factory Pattern - Implementation -->
+        <section class="slide" id="slide-6">
+            <div class="slide-number">12</div>
+            <h1 class="fade-in">🏭 Factory - Implementation</h1>
+
+            <div class="card fade-in stagger-1">
+                <h3 style="color: var(--factory);">📁 throttling/__init__.py</h3>
+                <pre
+                    class="code-block"><span class="keyword">from</span> <span class="django">rest_framework.throttling</span> <span class="keyword">import</span> BaseThrottle
+
+<span class="keyword">class</span> <span class="class-name">MetricThrottle</span>(<span class="django">BaseThrottle</span>):
+    <span class="string">"""Base class cho tất cả các throttles"""</span>
+    scope: str = <span class="keyword">None</span>
+    ttl: int = <span class="keyword">None</span>
+    limit: int = <span class="keyword">None</span>
+
+<span class="keyword">def</span> <span class="method">create_throttle_class</span>(scope, ttl, limit, fmt, msg):
+    <span class="string">"""Factory method - tạo throttle class động tại runtime"""</span>
+    <span class="keyword">class</span> <span class="class-name">ThrottleClass</span>(MetricThrottle):
+        <span class="keyword">pass</span>
+    ThrottleClass.scope = scope
+    ThrottleClass.ttl = ttl
+    ThrottleClass.limit = limit
+    <span class="keyword">return</span> ThrottleClass
+
+<span class="keyword">def</span> <span class="method">create_throttles</span>(scope=<span class="keyword">None</span>, minute=0, day=0, month=0):
+    <span class="string">"""Factory function - tạo list các throttle classes dựa trên config"""</span>
+    RULES = [
+        (60, minute, <span class="string">"%Y%m%d%H%M"</span>, <span class="string">"Rate limit minute"</span>),
+        (86400, day, <span class="string">"%Y%m%d"</span>, <span class="string">"Rate limit day"</span>),
+        (2592000, month, <span class="string">"%Y%m"</span>, <span class="string">"Rate limit month"</span>),
+    ]
+    <span class="keyword">return</span> [create_throttle_class(scope, ttl, limit, fmt, msg)
+            <span class="keyword">for</span> ttl, limit, fmt, msg <span class="keyword">in</span> RULES <span class="keyword">if</span> limit > 0]</pre>
+            </div>
+
+            <div class="card fade-in stagger-2" style="margin-top: 1rem;">
+                <h3 style="color: var(--secondary);">💡 Sử dụng Factory trong ViewSet</h3>
+                <pre class="code-block"><span class="keyword">class</span> <span class="class-name">ProductViewSet</span>(ViewSet):
+    <span class="comment"># Factory tạo dynamic throttle classes dựa trên config</span>
+    throttle_classes = create_throttles(scope=<span class="string">"product"</span>, minute=120, day=1200)
+    
+    <span class="comment"># Không cần tạo thủ công từng class - Factory xử lý hết!</span></pre>
+            </div>
+        </section>
+
+        <!-- Slide 7: Decorator Pattern - Definition -->
+        <section class="slide" id="slide-7">
+            <div class="slide-number">05</div>
+            <h1 class="fade-in">🎨 Decorator Pattern</h1>
+            <h2 class="fade-in stagger-1">Thêm behavior mà không thay đổi code gốc</h2>
+
+            <div class="two-col fade-in stagger-2">
+                <div>
+                    <div class="definition-box">
+                        <h4>📖 Định nghĩa</h4>
+                        <p><strong>Decorator Pattern</strong> cho phép thêm behavior mới vào object tại runtime
+                            mà không thay đổi cấu trúc class. Pattern này wrap object gốc, thêm chức năng
+                            trước/sau khi gọi method gốc.</p>
+                    </div>
+
+                    <div class="django-class" style="margin-top: 1rem;">
+                        <strong>Django Base Classes:</strong><br>
+                        <code>@functools.wraps(func)</code> - Python decorator<br>
+                        <code>@action</code> - DRF decorator cho ViewSet<br>
+                        <code>@permission_classes</code> - DRF permission decorator
+                    </div>
+                </div>
+
+                <div class="diagram-container" style="margin: 0;">
+                    <h3 style="text-align: center; margin-bottom: 1rem;">Decorator Execution Flow</h3>
+                    <div class="flow-vertical">
+                        <div class="flow-box decorator">
+                            <div>1️⃣ @DeductPoints</div>
+                            <div style="font-size: 0.7rem;">Pre: Trừ điểm</div>
+                        </div>
+                        <span class="arrow arrow-down">→</span>
+                        <div class="flow-box view">
+                            <div>2️⃣ post()</div>
+                            <div style="font-size: 0.7rem;">Execute function</div>
+                        </div>
+                        <span class="arrow arrow-down">→</span>
+                        <div class="flow-box decorator">
+                            <div>3️⃣ @DeductPoints</div>
+                            <div style="font-size: 0.7rem;">Post: Log/Rollback</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 8: Decorator Pattern - Implementation -->
+        <section class="slide" id="slide-8">
+            <div class="slide-number">08</div>
+            <h1 class="fade-in">🎨 Decorator - Implementation</h1>
+
+            <div class="card fade-in stagger-1">
+                <h3 style="color: var(--decorator);">📁 decorators/deduct_points.py</h3>
+                <pre class="code-block"><span class="keyword">import</span> functools
+<span class="keyword">from</span> rest_framework.response <span class="keyword">import</span> Response
+
+<span class="keyword">class</span> <span class="class-name">DeductPoints</span>:
+    <span class="string">"""Decorator trừ điểm sau khi request thành công - sử dụng class-based decorator"""</span>
+
+    <span class="keyword">def</span> <span class="method">__init__</span>(<span class="param">self</span>, analytics_type: str = <span class="keyword">None</span>, check_same_day: bool = <span class="keyword">False</span>):
+        <span class="param">self</span>.analytics_type = analytics_type <span class="keyword">or</span> <span class="string">'forecast'</span>
+        <span class="param">self</span>.check_same_day = check_same_day
+
+    <span class="keyword">def</span> <span class="method">__call__</span>(<span class="param">self</span>, func):
+        <span class="decorator">@functools.wraps(func)</span>  <span class="comment"># Giữ metadata của function gốc</span>
+        <span class="keyword">def</span> <span class="method">wrapper</span>(view_self, request, *args, **kwargs):
+            <span class="comment"># === PRE-PROCESSING ===</span>
+            user = request.user
+            points = <span class="keyword">getattr</span>(view_self, <span class="string">'required_points'</span>, 50)
+            should_deduct = <span class="keyword">getattr</span>(view_self, <span class="string">'should_deduct'</span>, <span class="keyword">True</span>)
+            
+            is_update = <span class="keyword">not</span> is_staff <span class="keyword">and</span> should_deduct
+            <span class="keyword">if</span> is_update:
+                <span class="param">self</span>.update_topup_points(user.id, points, <span class="string">"-"</span>)  <span class="comment"># Trừ điểm trước</span>
+
+            <span class="comment"># === EXECUTE ORIGINAL FUNCTION ===</span>
+            res: Response = func(view_self, request, *args, **kwargs)
+
+            <span class="comment"># === POST-PROCESSING ===</span>
+            <span class="keyword">if</span> res.status_code == 200:
+                <span class="param">self</span>.create_history_topup_points(user.id, request.data, points)
+            <span class="keyword">elif</span> is_update:
+                <span class="param">self</span>.update_topup_points(user.id, points, <span class="string">"+"</span>)  <span class="comment"># Rollback nếu lỗi</span>
+
+            <span class="keyword">return</span> res
+        <span class="keyword">return</span> wrapper</pre>
+            </div>
+        </section>
+
+        <!-- Slide 9: Facade Pattern - Definition -->
+        <section class="slide" id="slide-9">
+            <div class="slide-number">02</div>
+            <h1 class="fade-in">🏛️ Facade Pattern</h1>
+            <h2 class="fade-in stagger-1">Simplified interface cho complex subsystem</h2>
+
+            <div class="definition-box fade-in stagger-2">
+                <h4>📖 Định nghĩa</h4>
+                <p><strong>Facade Pattern</strong> cung cấp một interface đơn giản và thống nhất cho một subsystem phức
+                    tạp.
+                    Pattern này che giấu sự phức tạp của các thành phần bên trong, giảm coupling giữa client và
+                    subsystem,
+                    giúp code dễ sử dụng và bảo trì hơn.</p>
+            </div>
+
+            <div class="diagram-container fade-in stagger-2">
+                <h3 style="text-align: center; margin-bottom: 1.5rem;">Facade che giấu complexity</h3>
+                <div class="flow-diagram">
+                    <div class="flow-box client">
+                        <div>🌐 Client</div>
+                        <div style="font-size: 0.7rem; margin-top: 0.25rem;">ViewSet</div>
+                    </div>
+                    <span class="arrow">→</span>
+                    <div class="flow-box service" style="min-width: 200px;">
+                        <div>🏛️ <strong>Service (Facade)</strong></div>
+                        <div style="font-size: 0.7rem; margin-top: 0.25rem;">Unified Interface</div>
+                    </div>
+                    <span class="arrow">→</span>
+                    <div class="flow-vertical">
+                        <div class="flow-box small adapter">Adapter</div>
+                        <div class="flow-box small strategy">Client API</div>
+                        <div class="flow-box small external">Response</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="django-class fade-in stagger-3">
+                <strong>Django Application:</strong> Service layer đóng vai trò Facade,
+                ViewSet chỉ cần gọi 1 method duy nhất để thực hiện toàn bộ business logic.
+            </div>
+        </section>
+
+        <!-- Slide 10: Facade - Implementation -->
+        <section class="slide" id="slide-10">
+            <div class="slide-number">04</div>
+            <h1 class="fade-in">🏛️ Facade - Implementation</h1>
+            <h2 class="fade-in stagger-1">Service Products - ví dụ thực tế</h2>
+
+            <div class="card fade-in stagger-1" style="margin-top: 1rem;">
+                <h3 style="color: var(--facade);">📁 services/product/product_service.py</h3>
+                <pre class="code-block"><span class="keyword">from</span> rest_framework.response <span class="keyword">import</span> Response
+<span class="keyword">from</span> metric_market.core.data_platform_v2 <span class="keyword">import</span> SearchClient
+<span class="keyword">from</span> metric_market.adapters <span class="keyword">import</span> ProductPayloadAdapter
+
+<span class="keyword">class</span> <span class="class-name">ProductService</span>:
+    <span class="string">"""Facade - che giấu complexity của product operations"""</span>
+    
+    <span class="keyword">def</span> <span class="method">__init__</span>(<span class="param">self</span>, data_platform_client: SearchClient):
+        <span class="param">self</span>.client = data_platform_client
+    
+    <span class="keyword">def</span> <span class="method">search_products</span>(<span class="param">self</span>, payload: <span class="param">dict</span>) -> Response:
+        <span class="string">"""Facade method - một interface cho nhiều subsystems"""</span>
+        
+        <span class="comment"># Step 1: Transform payload (Adapter Pattern)</span>
+        dp_payload = ProductPayloadAdapter(payload).to_data_platform()
+        
+        <span class="comment"># Step 2: Call external API (Strategy Pattern)</span>
+        data = <span class="param">self</span>.client.analyze(dp_payload, metric_type=<span class="string">"product"</span>)
+        
+        <span class="comment"># Step 3: Process và format response</span>
+        products = data.get(<span class="string">'products'</span>, []) <span class="keyword">if</span> data <span class="keyword">else</span> []
+        
+        <span class="comment"># Step 4: Return unified response</span>
+        <span class="keyword">return</span> Response({
+            <span class="string">'code'</span>: ResponseCode.SUCCESS <span class="keyword">if</span> products <span class="keyword">else</span> ResponseCode.NO_DATA,
+            <span class="string">'data'</span>: {<span class="string">'products'</span>: products, <span class="string">'total'</span>: len(products)}
+        }, status=200 <span class="keyword">if</span> products <span class="keyword">else</span> 204)</pre>
+            </div>
+
+            <div class="card fade-in stagger-2" style="margin-top: 1rem;">
+                <h3 style="color: var(--secondary);">💡 ViewSet chỉ cần 1 dòng gọi Facade</h3>
+                <pre
+                    class="code-block"><span class="keyword">class</span> <span class="class-name">ProductViewSet</span>(ViewSet):
+    product_service = ProductService(SearchClient())  <span class="comment"># DI + Facade</span>
+    
+    <span class="decorator">@action(detail=False, methods=['post'])</span>
+    <span class="keyword">def</span> <span class="method">search</span>(<span class="param">self</span>, request):
+        <span class="comment"># Một dòng - toàn bộ complexity được che giấu trong Service</span>
+        <span class="keyword">return</span> <span class="param">self</span>.product_service.search_products(request.data)</pre>
+            </div>
+        </section>
+
+        <!-- Slide 11: Adapter Pattern -->
+        <section class="slide" id="slide-11">
+            <div class="slide-number">07</div>
+            <h1 class="fade-in">🔄 Adapter Pattern</h1>
+            <h2 class="fade-in stagger-1">Chuyển đổi interface giữa các systems</h2>
+
+            <div class="two-col fade-in stagger-2">
+                <div>
+                    <div class="definition-box">
+                        <h4>📖 Định nghĩa</h4>
+                        <p><strong>Adapter Pattern</strong> chuyển đổi interface của class này thành interface
+                            mà client mong đợi. Cho phép các classes không tương thích làm việc cùng nhau
+                            thông qua lớp trung gian "phiên dịch".</p>
+                    </div>
+
+                    <div class="django-class" style="margin-top: 1rem;">
+                        <strong>Use Case trong metric_market:</strong><br>
+                        Chuyển đổi payload từ <code>Client Format</code><br>
+                        sang <code>Data Platform Format</code>
+                    </div>
+                </div>
+
+                <div class="diagram-container" style="margin: 0;">
+                    <h3 style="text-align: center; margin-bottom: 1rem;">Adapter Flow</h3>
+                    <div class="flow-diagram" style="flex-direction: column; gap: 0.75rem;">
+                        <div class="flow-box client" style="min-width: 220px;">
+                            <div><strong>Client Payload</strong></div>
+                            <div style="font-size: 0.7rem;">{queries: ["shop:123"]}</div>
+                        </div>
+                        <span class="arrow arrow-down">→</span>
+                        <div class="flow-box adapter" style="min-width: 220px;">
+                            <div><strong>PayloadAdapter</strong></div>
+                            <div style="font-size: 0.7rem;">to_data_platform()</div>
+                        </div>
+                        <span class="arrow arrow-down">→</span>
+                        <div class="flow-box external" style="min-width: 220px;">
+                            <div><strong>Data Platform Payload</strong></div>
+                            <div style="font-size: 0.7rem;">{shop_platform_ids: [123]}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 12: Adapter - Implementation -->
+        <section class="slide" id="slide-12">
+            <div class="slide-number">08</div>
+            <h1 class="fade-in">🔄 Adapter - Implementation</h1>
+
+            <div class="card fade-in stagger-1">
+                <h3 style="color: var(--adapter);">📁 adapters/payload_adapter.py</h3>
+                <pre
+                    class="code-block"><span class="keyword">import</span> json, unicodedata
+<span class="keyword">from</span> bee_market.services.product.common_search.shop_filter_search <span class="keyword">import</span> (
+    market_extract_exclude_queries, market_extract_queries
+)
+
+<span class="keyword">class</span> <span class="class-name">PayloadAdapter</span>:
+    <span class="string">"""Adapter chuyển từ payload client sang payload data platform"""</span>
+    
+    <span class="keyword">def</span> <span class="method">__init__</span>(<span class="param">self</span>, client_payload: <span class="param">dict</span>):
+        <span class="param">self</span>.client_payload = client_payload
+    
+    <span class="decorator">@staticmethod</span>
+    <span class="keyword">def</span> <span class="method">_process_exclude_query</span>(req_body: <span class="param">dict</span>):
+        <span class="string">"""Transform exclude_query từ format client sang format data platform"""</span>
+        <span class="keyword">if</span> <span class="string">'exclude_query'</span> <span class="keyword">in</span> req_body <span class="keyword">and</span> req_body.get(<span class="string">'exclude_query'</span>):
+            raw_queries = req_body[<span class="string">'exclude_query'</span>].get(<span class="string">'queries'</span>, [])
+            <span class="comment"># Extract và transform queries</span>
+            cleaned, shop_ids, product_ids, must_lst = market_extract_exclude_queries(raw_queries)
+            req_body[<span class="string">'exclude_query'</span>][<span class="string">'queries'</span>] = cleaned
+            req_body[<span class="string">'exclude_query'</span>][<span class="string">'shop_platform_ids'</span>] = shop_ids
+            req_body[<span class="string">'exclude_query'</span>][<span class="string">'product_base_ids'</span>] = product_ids
+
+    <span class="keyword">def</span> <span class="method">to_data_platform</span>(<span class="param">self</span>) -> <span class="param">dict</span>:
+        <span class="string">"""Public interface - chuyển đổi toàn bộ payload"""</span>
+        req_body = <span class="param">self</span>.client_payload.copy()
+        <span class="param">self</span>._process_exclude_query(req_body)
+        <span class="param">self</span>._process_include_query(req_body)
+        <span class="keyword">return</span> json.loads(unicodedata.normalize(<span class="string">"NFC"</span>, json.dumps(req_body)))</pre>
+            </div>
+        </section>
+
+        <!-- Slide 13: Strategy Pattern -->
+        <section class="slide" id="slide-13">
+            <div class="slide-number">13</div>
+            <h1 class="fade-in">🎯 Strategy Pattern</h1>
+            <h2 class="fade-in stagger-1">Family of interchangeable algorithms</h2>
+
+            <div class="two-col fade-in stagger-2">
+                <div>
+                    <div class="definition-box">
+                        <h4>📖 Định nghĩa</h4>
+                        <p><strong>Strategy Pattern</strong> định nghĩa family of algorithms, đóng gói từng algorithm,
+                            và làm cho chúng có thể hoán đổi. Algorithm thay đổi độc lập với client sử dụng nó.</p>
+                    </div>
+
+                    <div class="django-class" style="margin-top: 1rem;">
+                        <strong>Django Base Classes:</strong><br>
+                        <code>from abc import ABC</code> - Abstract Base Class<br>
+                        Pattern này cho phép swap giữa <code>SearchClient</code>,
+                        <code>ForecastClient</code>, <code>ExportClient</code>
+                    </div>
+                </div>
+
+                <div class="diagram-container" style="margin: 0;">
+                    <h3 style="text-align: center; margin-bottom: 1rem;">Strategy Class Diagram</h3>
+                    <div class="flow-vertical" style="gap: 1rem;">
+                        <div class="flow-box strategy" style="min-width: 200px; border: 2px dashed #06b6d4;">
+                            <div><strong>DataPlatformClient</strong></div>
+                            <div style="font-size: 0.7rem;">Abstract Strategy (ABC)</div>
+                            <div style="font-size: 0.65rem; margin-top: 0.25rem;">_build_url(), analyze()</div>
+                        </div>
+                        <div style="display: flex; gap: 0.75rem;">
+                            <span class="arrow arrow-down" style="transform: rotate(135deg);">→</span>
+                            <span class="arrow arrow-down">→</span>
+                            <span class="arrow arrow-down" style="transform: rotate(45deg);">→</span>
+                        </div>
+                        <div style="display: flex; gap: 0.5rem;">
+                            <div class="flow-box small strategy">SearchClient</div>
+                            <div class="flow-box small strategy">ForecastClient</div>
+                            <div class="flow-box small strategy">ExportClient</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Slide 14: Strategy - Implementation -->
+        <section class="slide" id="slide-14">
+            <div class="slide-number">14</div>
+            <h1 class="fade-in">🎯 Strategy - Implementation</h1>
+
+            <div class="card fade-in stagger-1">
+                <h3 style="color: var(--strategy);">📁 core/data_platform_v2.py</h3>
+                <pre
+                    class="code-block"><span class="keyword">from</span> abc <span class="keyword">import</span> ABC
+<span class="keyword">import</span> requests
+<span class="keyword">from</span> django.conf <span class="keyword">import</span> settings
+
+<span class="keyword">class</span> <span class="class-name">DataPlatformClient</span>(<span class="django">ABC</span>):  <span class="comment"># Abstract Strategy</span>
+    <span class="string">"""Abstract Strategy - định nghĩa interface chung cho tất cả các clients"""</span>
+    
+    <span class="keyword">def</span> <span class="method">_build_url</span>(<span class="param">self</span>, metric_type: <span class="param">str</span>) -> <span class="param">str</span>:
+        <span class="keyword">raise</span> <span class="class-name">NotImplementedError</span>(<span class="string">"Subclass must implement _build_url"</span>)
+    
+    <span class="keyword">def</span> <span class="method">analyze</span>(<span class="param">self</span>, payload: <span class="param">dict</span>, metric_type: <span class="param">str</span> = <span class="keyword">None</span>) -> <span class="param">dict</span>:
+        url = <span class="param">self</span>._build_url(metric_type)  <span class="comment"># Template Method call</span>
+        <span class="keyword">return</span> requests.post(url, json=payload).json()
+
+<span class="keyword">class</span> <span class="class-name">SearchClient</span>(DataPlatformClient):  <span class="comment"># Concrete Strategy A</span>
+    <span class="string">"""Strategy cho Search/Insight Analytics API"""</span>
+    <span class="keyword">def</span> <span class="method">_build_url</span>(<span class="param">self</span>, metric_type: <span class="param">str</span> = <span class="keyword">None</span>) -> <span class="param">str</span>:
+        <span class="keyword">if</span> metric_type == <span class="string">"keyword"</span>:
+            <span class="keyword">return</span> f<span class="string">"{settings.DATA_PLATFORM_API_URL}/api/{metric_type}/analytics"</span>
+        <span class="keyword">return</span> f<span class="string">"{settings.DATA_PLATFORM_API_URL}/api/v2/analytics/{metric_type or 'search-basic'}"</span>
+
+<span class="keyword">class</span> <span class="class-name">ForecastClient</span>(DataPlatformClient):  <span class="comment"># Concrete Strategy B</span>
+    <span class="string">"""Strategy cho Forecast Analytics API"""</span>
+    <span class="keyword">def</span> <span class="method">_build_url</span>(<span class="param">self</span>, metric_type: <span class="param">str</span> = <span class="keyword">None</span>) -> <span class="param">str</span>:
+        <span class="keyword">return</span> f<span class="string">"{settings.DATA_PLATFORM_API_URL}/api/product/analytics"</span></pre>
+            </div>
+
+            <div class="card fade-in stagger-2" style="margin-top: 1rem;">
+                <h3 style="color: var(--secondary);">💡 ViewSet chọn Strategy phù hợp (Dependency Injection)</h3>
+                <pre class="code-block"><span class="keyword">class</span> <span class="class-name">AnalyticsBrandsViewSet</span>(ViewSet):
+    data_platform_client = SearchClient()  <span class="comment"># ← Inject Strategy A</span>
+
+<span class="keyword">class</span> <span class="class-name">ForecastViewSet</span>(ViewSet):
+    data_platform_client = ForecastClient()  <span class="comment"># ← Inject Strategy B</span></pre>
+            </div>
+        </section>
+
+        <!-- Slide 15: Summary -->
+        <section class="slide" id="slide-15">
+            <div class="slide-number">15</div>
+            <h1 class="fade-in">Tổng kết - SOLID Principles</h1>
+
+            <div class="summary-grid fade-in stagger-1"
+                style="grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));">
+                <div class="summary-card" style="border-color: var(--facade);">
+                    <div class="summary-icon">🏛️</div>
+                    <div style="color: var(--facade); font-weight: 600;">Facade</div>
+                    <div class="summary-label">Simplified interface</div>
+                </div>
+                <div class="summary-card" style="border-color: var(--decorator);">
+                    <div class="summary-icon">🎨</div>
+                    <div style="color: var(--decorator); font-weight: 600;">Decorator</div>
+                    <div class="summary-label">Cross-cutting</div>
+                </div>
+                <div class="summary-card" style="border-color: var(--adapter);">
+                    <div class="summary-icon">🔄</div>
+                    <div style="color: var(--adapter); font-weight: 600;">Adapter</div>
+                    <div class="summary-label">Interface convert</div>
+                </div>
+                <div class="summary-card" style="border-color: var(--strategy);">
+                    <div class="summary-icon">🎯</div>
+                    <div style="color: var(--strategy); font-weight: 600;">Strategy</div>
+                    <div class="summary-label">Algorithm family</div>
+                </div>
+                <div class="summary-card" style="border-color: var(--factory);">
+                    <div class="summary-icon">🏭</div>
+                    <div style="color: var(--factory); font-weight: 600;">Factory</div>
+                    <div class="summary-label">Dynamic creation</div>
+                </div>
+                <div class="summary-card" style="border-color: var(--primary);">
+                    <div class="summary-icon">📋</div>
+                    <div style="color: var(--primary); font-weight: 600;">Template</div>
+                    <div class="summary-label">Algorithm skeleton</div>
+                </div>
+                <div class="summary-card" style="border-color: var(--success);">
+                    <div class="summary-icon">💉</div>
+                    <div style="color: var(--success); font-weight: 600;">DI</div>
+                    <div class="summary-label">Loose coupling</div>
+                </div>
+            </div>
+
+            <div class="card fade-in stagger-2" style="margin-top: 2rem;">
+                <h3 style="color: var(--success);">✅ SOLID Principles đã áp dụng</h3>
+                <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 1rem; margin-top: 1rem;">
+                    <div
+                        style="padding: 1rem; background: rgba(16, 185, 129, 0.1); border-radius: 8px; text-align: center;">
+                        <strong style="color: var(--success); font-size: 1.5rem;">S</strong><br>
+                        <span style="font-size: 0.75rem; color: var(--text-muted);">Single Responsibility</span>
+                    </div>
+                    <div
+                        style="padding: 1rem; background: rgba(99, 102, 241, 0.1); border-radius: 8px; text-align: center;">
+                        <strong style="color: var(--primary); font-size: 1.5rem;">O</strong><br>
+                        <span style="font-size: 0.75rem; color: var(--text-muted);">Open/Closed</span>
+                    </div>
+                    <div
+                        style="padding: 1rem; background: rgba(34, 211, 238, 0.1); border-radius: 8px; text-align: center;">
+                        <strong style="color: var(--secondary); font-size: 1.5rem;">L</strong><br>
+                        <span style="font-size: 0.75rem; color: var(--text-muted);">Liskov Substitution</span>
+                    </div>
+                    <div
+                        style="padding: 1rem; background: rgba(244, 114, 182, 0.1); border-radius: 8px; text-align: center;">
+                        <strong style="color: var(--accent); font-size: 1.5rem;">I</strong><br>
+                        <span style="font-size: 0.75rem; color: var(--text-muted);">Interface Segregation</span>
+                    </div>
+                    <div
+                        style="padding: 1rem; background: rgba(245, 158, 11, 0.1); border-radius: 8px; text-align: center;">
+                        <strong style="color: var(--warning); font-size: 1.5rem;">D</strong><br>
+                        <span style="font-size: 0.75rem; color: var(--text-muted);">Dependency Inversion</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="definition-box fade-in stagger-3" style="margin-top: 1.5rem;">
+                <h4>🎯 Key Takeaways</h4>
+                <p>• Sử dụng <strong>Facade</strong> để đơn giản hóa API • <strong>Decorator</strong> cho cross-cutting
+                    concerns
+                    • <strong>Strategy</strong> để linh hoạt thay đổi algorithm • <strong>Factory</strong> để tạo
+                    objects động
+                    • Kế thừa các base classes của Django/DRF để tận dụng framework</p>
+            </div>
+        </section>
+    </div>
+
+    <footer class="footer">
+        <p>Ứng dụng Design Patterns trong Django • metric_market Case Study • 2026</p>
+    </footer>
+
+    <script>
+        const dots = document.querySelectorAll('.nav-dot');
+        const slides = document.querySelectorAll('.slide');
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const slideId = entry.target.id.split('-')[1];
+                    dots.forEach(dot => dot.classList.remove('active'));
+                    const activeDot = document.querySelector(`[data-slide="${slideId}"]`);
+                    if (activeDot) activeDot.classList.add('active');
+                }
+            });
+        }, { threshold: 0.5 });
+
+        slides.forEach(slide => observer.observe(slide));
+
+        dots.forEach(dot => {
+            dot.addEventListener('click', () => {
+                const slideId = dot.dataset.slide;
+                document.getElementById(`slide-${slideId}`).scrollIntoView({ behavior: 'smooth' });
+            });
+        });
+    </script>
+</body>
+
+</html>
