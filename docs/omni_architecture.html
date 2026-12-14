@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Omni: Kiến trúc &amp; Quy trình phát triển</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --primary: #6366f1;
+            --secondary: #22d3ee;
+            --accent: #f472b6;
+            --dark: #0f172a;
+            --dark-light: #1e293b;
+            --text: #e2e8f0;
+            --text-muted: #94a3b8;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #f87171;
+        }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, var(--dark) 0%, var(--dark-light) 100%);
+            background-attachment: fixed;
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Navigation */
+        .nav {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(20px);
+            padding: 1rem 2rem;
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid rgba(99, 102, 241, 0.2);
+        }
+
+        .nav-left { display: flex; align-items: center; gap: 1rem; }
+        .nav-back { color: var(--text-muted); text-decoration: none; font-size: 0.9rem; }
+        .nav-back:hover { color: var(--secondary); }
+
+        .nav-title {
+            font-size: 1.15rem; font-weight: 600;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text; background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-right { display: flex; align-items: center; gap: 1.25rem; }
+        .nav-dots { display: flex; gap: 0.45rem; }
+
+        .nav-dot {
+            width: 11px; height: 11px; border-radius: 50%;
+            background: var(--dark-light); border: 2px solid var(--primary);
+            cursor: pointer; transition: all 0.3s ease;
+        }
+
+        .nav-dot.active { background: var(--primary); box-shadow: 0 0 15px rgba(99, 102, 241, 0.5); }
+
+        .timer {
+            font-family: 'Fira Code', monospace; font-size: 0.85rem;
+            color: var(--text-muted); cursor: pointer; user-select: none;
+            padding: 0.25rem 0.6rem; border: 1px solid rgba(99, 102, 241, 0.3); border-radius: 8px;
+        }
+
+        .timer.over { color: var(--danger); border-color: var(--danger); }
+
+        /* Slides */
+        .slides-container { padding-top: 70px; }
+
+        .slide {
+            min-height: 100vh;
+            padding: 4rem 6rem;
+            display: flex; flex-direction: column; justify-content: center;
+            position: relative; overflow: hidden;
+        }
+
+        .slide::before {
+            content: ''; position: absolute; width: 600px; height: 600px; border-radius: 50%;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.1) 0%, transparent 70%);
+            top: -200px; right: -200px; pointer-events: none;
+        }
+
+        .slide-number {
+            position: absolute; bottom: 2rem; right: 2rem;
+            font-size: 4rem; font-weight: 700; color: rgba(99, 102, 241, 0.1);
+        }
+
+        .slide-time {
+            position: absolute; top: 1.5rem; right: 2rem;
+            font-size: 0.8rem; color: var(--text-muted);
+            border: 1px dashed rgba(148, 163, 184, 0.3); border-radius: 6px; padding: 0.2rem 0.5rem;
+        }
+
+        h1 {
+            font-size: 3rem; font-weight: 700; margin-bottom: 1rem;
+            background: linear-gradient(135deg, #fff 0%, var(--text) 100%);
+            -webkit-background-clip: text; background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        h2 { font-size: 1.6rem; font-weight: 500; margin-bottom: 2rem; color: var(--secondary); }
+        h3 { font-size: 1.15rem; font-weight: 600; margin-bottom: 0.6rem; color: var(--primary); }
+
+        p, li { font-size: 1.05rem; line-height: 1.7; color: var(--text-muted); }
+        ul.plain { list-style: none; }
+        ul.plain li { padding-left: 1.3rem; position: relative; margin-bottom: 0.4rem; }
+        ul.plain li::before { content: '▸'; position: absolute; left: 0; color: var(--secondary); }
+
+        strong, b { color: var(--text); }
+        code, .mono {
+            font-family: 'Fira Code', monospace; font-size: 0.88em;
+            background: rgba(99, 102, 241, 0.15); color: #c7d2fe;
+            padding: 0.1rem 0.35rem; border-radius: 5px;
+        }
+
+        /* Layout helpers */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2rem; }
+
+        .card {
+            background: rgba(30, 41, 59, 0.55);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            border-radius: 14px; padding: 1.4rem 1.6rem;
+            transition: all 0.3s ease;
+        }
+
+        .card:hover { border-color: var(--primary); transform: translateY(-3px); }
+        .card.cyan { border-color: rgba(34, 211, 238, 0.35); }
+        .card.pink { border-color: rgba(244, 114, 182, 0.35); }
+        .card.green { border-color: rgba(16, 185, 129, 0.35); }
+        .card.amber { border-color: rgba(245, 158, 11, 0.35); }
+
+        .big-num { font-size: 2.6rem; font-weight: 700; color: var(--secondary); line-height: 1.1; }
+        .big-num small { font-size: 1rem; color: var(--text-muted); font-weight: 400; }
+
+        /* Architecture diagram */
+        .arch { display: flex; flex-direction: column; gap: 0.9rem; }
+        .layer { display: grid; grid-template-columns: 140px 1fr; gap: 1rem; align-items: stretch; }
+        .layer-label {
+            font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;
+            color: var(--text-muted); display: flex; align-items: center;
+        }
+        .layer-row { display: flex; gap: 0.8rem; flex-wrap: wrap; }
+        .box {
+            flex: 1; min-width: 120px; padding: 0.8rem 1rem; border-radius: 10px;
+            text-align: center; font-weight: 500; font-size: 0.95rem; color: #fff;
+        }
+        .box small { display: block; font-weight: 400; font-size: 0.75rem; opacity: 0.85; margin-top: 0.15rem; }
+        .box.caller { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+        .box.app { background: linear-gradient(135deg, #8b5cf6, #6366f1); }
+        .box.mod { background: rgba(99, 102, 241, 0.18); border: 1px solid var(--primary); color: var(--text); }
+        .box.mod.q { border-color: var(--secondary); background: rgba(34, 211, 238, 0.12); }
+        .box.store { background: linear-gradient(135deg, #10b981, #059669); }
+        .box.ext { background: linear-gradient(135deg, #ec4899, #db2777); }
+        .down { text-align: center; color: var(--secondary); font-size: 1.1rem; line-height: 0.6; }
+
+        /* Dependency graph */
+        .deps { font-family: 'Fira Code', monospace; font-size: 0.95rem; line-height: 1.75; color: var(--text);
+            background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(99, 102, 241, 0.3);
+            border-radius: 14px; padding: 1.5rem 1.8rem; white-space: pre; overflow-x: auto; }
+        .deps .k { color: var(--secondary); }
+        .deps .c { color: #64748b; }
+
+        /* Tree */
+        .tree { font-family: 'Fira Code', monospace; font-size: 0.9rem; line-height: 1.6; color: var(--text);
+            background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(99, 102, 241, 0.3);
+            border-radius: 14px; padding: 1.4rem 1.6rem; white-space: pre; overflow-x: auto; }
+        .tree .d { color: var(--secondary); }
+        .tree .c { color: #64748b; }
+
+        /* Sequence */
+        .seq { display: flex; flex-direction: column; gap: 0.55rem; }
+        .step { display: grid; grid-template-columns: 34px 190px 1fr; gap: 0.9rem; align-items: center;
+            background: rgba(30, 41, 59, 0.55); border-radius: 10px; padding: 0.6rem 1rem;
+            border-left: 3px solid var(--primary); }
+        .step.gate { border-left-color: var(--warning); }
+        .step.data { border-left-color: var(--success); }
+        .step.money { border-left-color: var(--accent); }
+        .step .n { font-weight: 700; color: var(--secondary); }
+        .step .who { font-family: 'Fira Code', monospace; font-size: 0.85rem; color: var(--text); }
+        .step .what { font-size: 0.95rem; color: var(--text-muted); }
+
+        /* Pipeline */
+        .pipeline { display: flex; align-items: stretch; gap: 0.5rem; flex-wrap: wrap; }
+        .stage { flex: 1; min-width: 130px; background: rgba(30, 41, 59, 0.6); border-radius: 12px;
+            border-top: 3px solid var(--primary); padding: 1rem; }
+        .stage .t { font-weight: 600; color: var(--text); margin-bottom: 0.4rem; }
+        .stage .s { font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; }
+        .stage:nth-child(2n) { border-top-color: var(--secondary); }
+        .arrow { display: flex; align-items: center; color: var(--secondary); font-size: 1.4rem; }
+
+        .tag { display: inline-block; padding: 0.25rem 0.7rem; border-radius: 6px; font-size: 0.8rem;
+            font-weight: 500; margin: 0.2rem 0.2rem 0 0; background: rgba(34, 211, 238, 0.15);
+            border: 1px solid rgba(34, 211, 238, 0.4); color: var(--text); }
+        .tag.p { background: rgba(99, 102, 241, 0.2); border-color: var(--primary); }
+        .tag.w { background: rgba(245, 158, 11, 0.15); border-color: var(--warning); }
+
+        /* Timeline */
+        .timeline { position: relative; padding-left: 1.6rem; border-left: 2px solid rgba(99, 102, 241, 0.4); }
+        .tl { position: relative; margin-bottom: 0.9rem; }
+        .tl::before { content: ''; position: absolute; left: -2.05rem; top: 0.45rem; width: 11px; height: 11px;
+            border-radius: 50%; background: var(--secondary); }
+        .tl .d { font-family: 'Fira Code', monospace; font-size: 0.8rem; color: var(--secondary); }
+        .tl .x { font-size: 0.95rem; color: var(--text); }
+
+        .note { margin-top: 1.5rem; font-size: 0.95rem; color: var(--text-muted);
+            border-left: 3px solid var(--warning); padding: 0.6rem 1rem; background: rgba(245, 158, 11, 0.07);
+            border-radius: 0 8px 8px 0; }
+
+        table.t { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+        table.t th, table.t td { text-align: left; padding: 0.55rem 0.8rem; border-bottom: 1px solid rgba(148, 163, 184, 0.15); }
+        table.t th { color: var(--secondary); font-weight: 600; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; }
+        table.t td { color: var(--text-muted); }
+        table.t td:first-child { color: var(--text); white-space: nowrap; }
+
+        /* Animations */
+        .fade-in { opacity: 0; transform: translateY(18px); transition: all 0.7s ease; }
+        .slide.visible .fade-in { opacity: 1; transform: none; }
+        .stagger-1 { transition-delay: 0.1s; }
+        .stagger-2 { transition-delay: 0.2s; }
+        .stagger-3 { transition-delay: 0.3s; }
+
+        @media (max-width: 1000px) {
+            .slide { padding: 3rem 1.5rem; }
+            .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+            .layer { grid-template-columns: 1fr; }
+            .step { grid-template-columns: 28px 1fr; }
+            .step .what { grid-column: 2; }
+            .nav-dots { display: none; }
+            h1 { font-size: 2.2rem; }
+        }
+
+        /* Code */
+        .code { font-family: 'Fira Code', monospace; font-size: 0.85rem; line-height: 1.6; color: var(--text);
+            background: rgba(2, 6, 23, 0.85); border: 1px solid rgba(99, 102, 241, 0.3);
+            border-radius: 12px; padding: 1rem 1.2rem; white-space: pre; overflow-x: auto; }
+        .code .c { color: #64748b; }
+        .code .k { color: #c084fc; }
+        .code .s { color: #86efac; }
+        .code .f { color: var(--secondary); }
+        .code-title { font-size: 0.8rem; color: var(--text-muted); margin: 0 0 0.35rem 0.2rem; font-family: 'Fira Code', monospace; }
+
+        table.t td.yes { color: var(--success); }
+        table.t td.no { color: var(--danger); }
+        table.t td.mid { color: var(--warning); }
+        table.t tr.hl td { background: rgba(34, 211, 238, 0.07); }
+
+        .learn { display: flex; gap: 0.6rem; align-items: flex-start; margin-bottom: 0.7rem; }
+        .learn .i { color: var(--secondary); font-weight: 700; min-width: 1.4rem; }
+        .learn p { margin: 0; }
+
+        /* Flow swimlanes (slide 9) */
+        .lanes { display: grid; grid-template-columns: 150px 34px minmax(0,1.15fr) 165px minmax(0,1.35fr) 34px 150px; align-items: stretch; }
+        .col { display: flex; flex-direction: column; gap: 8px; padding: 2.6rem 0.6rem 0.6rem; border-radius: 14px; position: relative; }
+        .col-h { position: absolute; top: 0.6rem; left: 0; right: 0; text-align: center; font-size: 0.75rem; font-weight: 700;
+            letter-spacing: 0.08em; text-transform: uppercase; }
+        .col-h small { display: block; font-weight: 400; letter-spacing: 0; text-transform: none; font-size: 0.72rem; opacity: 0.8; }
+        .col.callers .col-h { color: #93c5fd; }
+        .col.apps { background: rgba(139, 92, 246, 0.10); border: 1px solid rgba(139, 92, 246, 0.45); }
+        .col.apps .col-h { color: #c4b5fd; }
+        .col.pkgs { background: rgba(34, 211, 238, 0.07); border: 1px solid rgba(34, 211, 238, 0.45); }
+        .col.pkgs .col-h { color: var(--secondary); }
+        .col.stores .col-h { color: #6ee7b7; }
+        .col.links { padding-left: 0; padding-right: 0; }
+        .cell { height: 62px; border-radius: 9px; display: flex; flex-direction: column; justify-content: center;
+            padding: 0 0.7rem; font-size: 0.86rem; line-height: 1.3; }
+        .cell small { font-size: 0.72rem; color: var(--text-muted); font-family: 'Fira Code', monospace; }
+        .cell.caller { background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: #fff; font-weight: 600; }
+        .cell.caller small { color: #dbeafe; font-family: 'Inter', sans-serif; }
+        .cell.app { background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(139, 92, 246, 0.5); font-family: 'Fira Code', monospace; font-size: 0.8rem; color: #e9d5ff; }
+        .cell.pkg { background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(34, 211, 238, 0.45); font-family: 'Fira Code', monospace; font-size: 0.8rem; color: #cffafe; }
+        .cell.store { background: linear-gradient(135deg, #10b981, #059669); color: #fff; font-weight: 600; font-size: 0.82rem; }
+        .cell.store small { color: #d1fae5; font-family: 'Inter', sans-serif; }
+        .cell.ln { padding: 0; align-items: center; color: var(--secondary); font-size: 1.2rem; }
+        .cell.call { padding: 0 0.3rem; align-items: center; text-align: center; gap: 2px; }
+        .cell.call code { font-size: 0.68rem; padding: 0.15rem 0.3rem; white-space: normal; word-break: break-all; background: rgba(245, 158, 11, 0.15); color: #fde68a; }
+        .cell.call::after { content: '──►'; color: var(--warning); font-size: 0.8rem; letter-spacing: -2px; }
+        .core-bar { grid-column: 5; margin-top: 8px; text-align: center; padding: 0.5rem; border-radius: 9px;
+            border: 1px dashed rgba(34, 211, 238, 0.6); font-size: 0.8rem; color: var(--text-muted); }
+        .core-bar code { font-size: 0.78rem; }
+        .seam { grid-column: 4; grid-row: 2; text-align: center; font-size: 0.72rem; color: var(--warning); margin-top: 8px; line-height: 1.3; }
+        @media (max-width: 1000px) { .lanes { grid-template-columns: 1fr; } .col.links { display: none; } .core-bar, .seam { grid-column: 1; grid-row: auto; } }
+        table.t.docs-map td { font-size: 0.95rem; line-height: 1.5; vertical-align: top; padding: 0.45rem 0.7rem; }
+        table.t.docs-map td:first-child { width: 30%; }
+        .box.app.planned { background: rgba(99, 102, 241, 0.15); border: 2px dashed #8b5cf6; color: var(--text); }
+        .learn .ref { font-size: 0.75rem; color: var(--text-muted); border: 1px solid rgba(148,163,184,0.3); border-radius: 5px; padding: 0 0.35rem; margin-left: 0.3rem; white-space: nowrap; }
+    </style>
+</head>
+
+<body>
+    <nav class="nav">
+        <div class="nav-left">
+            <a class="nav-back" href="../index.html">← Seminar</a>
+            <div class="nav-title">Omni: Kiến trúc &amp; Quy trình phát triển</div>
+        </div>
+        <div class="nav-right">
+            <div class="nav-dots" id="dots"></div>
+            <div class="timer" id="timer" title="Bấm để bắt đầu / dừng; nhấn R để đặt lại">20:00</div>
+        </div>
+    </nav>
+
+    <div class="slides-container">
+
+        <!-- 1. Title -->
+        <section class="slide" id="slide-1">
+            <div class="slide-time">~1 phút</div>
+            <h1 class="fade-in">Omni: Kiến trúc &amp; Quy trình phát triển</h1>
+            <h2 class="fade-in stagger-1">Một codebase Python, nhiều module độc lập, không cần microservice</h2>
+            <div class="grid-2 fade-in stagger-2" style="align-items:start">
+                <div>
+                    <h3>Sau 20 phút, bạn mang về</h3>
+                    <div class="learn"><span class="i">1</span><p><b>Kiến trúc module</b>: một lõi <code>packages/</code>, nhiều app mỏng gọi vào <span class="ref">slide 3, 5</span></p></div>
+                    <div class="learn"><span class="i">2</span><p><b>Tổ chức repo</b>: nhìn cây thư mục là biết code nằm đâu <span class="ref">slide 4</span></p></div>
+                    <div class="learn"><span class="i">3</span><p><b>Tài liệu cho người và AI</b>: AI làm theo thay vì đoán <span class="ref">slide 6–7</span></p></div>
+                    <div class="learn"><span class="i">4</span><p><b>Quy trình làm việc</b>: AI lên plan, người duyệt, máy chấm, rồi mới PR <span class="ref">slide 8–10</span></p></div>
+                </div>
+                <div class="card cyan">
+                    <h3>Omni là gì? (một câu)</h3>
+                    <p>Phần backend mới của Metric.vn, nằm trong thư mục <code>omni/</code> của repo <code>metric-api-backend</code>, chạy cạnh hệ Django cũ. Bài này nói về <b>cách nó được xây</b>, không đi sâu nghiệp vụ.</p>
+                </div>
+            </div>
+            <div class="slide-number">01</div>
+        </section>
+
+        <!-- 2. The problem -->
+        <section class="slide" id="slide-2">
+            <div class="slide-time">~1 phút</div>
+            <h1 class="fade-in">Bài toán: từ Metric Backend sang Omni</h1>
+            <h2 class="fade-in stagger-1">Đổi cách tính phí: từ <b>trừ lượt</b> sang <b>trừ credit</b></h2>
+            <div class="grid-2 fade-in stagger-2">
+                <div class="card pink">
+                    <h3>Trước: Metric Backend (Django)</h3>
+                    <ul class="plain">
+                        <li>Mỗi gói có một số <b>lượt</b> tìm kiếm, tải file</li>
+                        <li>Quyền và quota rải trong từng view</li>
+                    </ul>
+                </div>
+                <div class="card green">
+                    <h3>Sau: Omni</h3>
+                    <ul class="plain">
+                        <li>Mỗi thao tác có <b>giá credit</b>, trừ vào số dư</li>
+                        <li>Gói, quyền, credit là các module riêng</li>
+                    </ul>
+                </div>
+            </div>
+            <p class="note fade-in stagger-3">Metric Backend vẫn chạy song song; Omni nằm trong thư mục <code>omni/</code>, build và deploy riêng.</p>
+            <div class="slide-number">02</div>
+        </section>
+
+        <!-- 3. Architecture overview -->
+        <section class="slide" id="slide-3" data-min="2">
+            <div class="slide-time">~2 phút</div>
+            <h1 class="fade-in">1. Kiến trúc tổng quan</h1>
+            <h2 class="fade-in stagger-1">Module: một codebase, nhiều module có biên giới, mỗi app chạy riêng</h2>
+            <div class="arch fade-in stagger-2">
+                <div class="layer">
+                    <div class="layer-label">Client</div>
+                    <div class="layer-row">
+                        <div class="box caller">Frontend Metric<small>JWT Auth V3</small></div>
+                        <div class="box caller">CRM (MC)<small>x-api-key + x-crm-staff</small></div>
+                        <div class="box caller">VNPay<small>IPN, chữ ký + querydr</small></div>
+                        <div class="box caller">Cron<small>CLI commands</small></div>
+                    </div>
+                </div>
+                <div class="down">▼</div>
+                <div class="layer">
+                    <div class="layer-label">Apps</div>
+                    <div class="layer-row">
+                        <div class="box app" style="flex:2">apps/api (FastAPI)<small>/omni/api · /crm · /webhooks</small></div>
+                        <div class="box app planned" style="flex:2">apps/OpenAPI (FastAPI)<small>API cho khách hàng · dự kiến</small></div>
+                        <div class="box app">apps/jobs<small>sweep, expire, outbox</small></div>
+                        <div class="box app">apps/migrate<small>Alembic + catalog</small></div>
+                    </div>
+                </div>
+                <div class="down">▼</div>
+                <div class="layer">
+                    <div class="layer-label">Packages</div>
+                    <div class="layer-row">
+                        <div class="box mod q">query<small>screens + access gate</small></div>
+                        <div class="box mod q">query_sdk<small>.sql charts</small></div>
+                        <div class="box mod">billing</div>
+                        <div class="box mod">crm</div>
+                        <div class="box mod">members</div>
+                        <div class="box mod">profiles</div>
+                        <div class="box mod">entitlements</div>
+                        <div class="box mod">credit</div>
+                        <div class="box mod">core</div>
+                    </div>
+                </div>
+                <div class="down">▼</div>
+                <div class="layer">
+                    <div class="layer-label">Storage / Ext</div>
+                    <div class="layer-row">
+                        <div class="box store">PostgreSQL<small>schema omni</small></div>
+                        <div class="box store">ClickHouse<small>marts (dbt)</small></div>
+                        <div class="box store">Redis<small>result cache</small></div>
+                        <div class="box ext">auth-service<small>memberships</small></div>
+                        <div class="box ext">CRM lead API</div>
+                    </div>
+                </div>
+            </div>
+            <div class="slide-number">03</div>
+        </section>
+
+        <!-- 4. Project structure -->
+        <section class="slide" id="slide-4" data-min="1.5">
+            <div class="slide-time">~1,5 phút</div>
+            <h1 class="fade-in">2. Cấu trúc dự án</h1>
+            <h2 class="fade-in stagger-1">Một uv workspace, một lockfile, Python 3.14</h2>
+            <div class="grid-2 fade-in stagger-2" style="grid-template-columns: 1.2fr 1fr; align-items:start">
+<div class="tree"><span class="d">omni/</span>
+├── pyproject.toml   <span class="c"># workspace + pytest, pyright, import-linter</span>
+├── uv.lock · ruff.toml · docker-bake.hcl
+├── <span class="d">apps/</span>            <span class="c"># deployables</span>
+│   ├── api/         <span class="c"># FastAPI: routers/, deps, auth, errors</span>
+│   ├── jobs/        <span class="c"># CLI cho cron</span>
+│   └── migrate/     <span class="c"># Alembic env</span>
+├── <span class="d">packages/</span>        <span class="c"># thư viện (module)</span>
+│   ├── core/  entitlements/  credit/
+│   ├── billing/  members/  profiles/  crm/
+│   └── query/  query_sdk/
+├── <span class="d">docs/</span>
+│   ├── *.d.ts        <span class="c"># hợp đồng public của từng module</span>
+│   ├── architecture.md · conventions.md
+│   ├── sequences.md · decisions.md
+│   └── adr/          <span class="c"># Architecture Decision Records</span>
+└── <span class="d">tests/</span>           <span class="c"># apps/ + packages/, mirror theo module</span></div>
+                <div>
+                    <div class="card" style="margin-bottom:1rem">
+                        <h3>Giải phẫu một module</h3>
+                        <ul class="plain">
+                            <li><code>__init__.py</code>: public surface duy nhất</li>
+                            <li><code>api.py</code>: các hàm <code>async def</code></li>
+                            <li><code>types.py</code>: Pydantic frozen, mirror <code>.d.ts</code></li>
+                            <li><code>_internal/</code>: model, logic, private</li>
+                            <li><code>migrations/</code>: bảng + catalog của module</li>
+                            <li><code>adapters/</code>: VNPay, auth-service…</li>
+                        </ul>
+                    </div>
+                    <div class="card amber">
+                        <h3>TypeScript là ngôn ngữ spec</h3>
+                        <p>Viết <code>billing.d.ts</code> trước, code Python sau. Router có HTTP model riêng, không trả thẳng type của module.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="slide-number">04</div>
+        </section>
+
+        <!-- 5. Request flows -->
+        <section class="slide" id="slide-5">
+            <div class="slide-time">~1 phút</div>
+            <h1 class="fade-in">Luồng chạy: mọi đường đều về packages</h1>
+            <h2 class="fade-in stagger-1">Năm cửa vào khác nhau ở <code>apps/</code>, cùng một lõi ở <code>packages/</code></h2>
+            <div class="lanes fade-in stagger-2">
+                <div class="col callers">
+                    <div class="col-h">Caller</div>
+                    <div class="cell caller">Frontend<small>JWT</small></div>
+                    <div class="cell caller">MC (CRM)<small>x-api-key</small></div>
+                    <div class="cell caller">Cổng thanh toán<small>IPN có chữ ký</small></div>
+                    <div class="cell caller">Cron<small>lịch định kỳ</small></div>
+                    <div class="cell caller">CI deploy<small>chạy một lần</small></div>
+                </div>
+                <div class="col links">
+                    <div class="cell ln">▶</div><div class="cell ln">▶</div><div class="cell ln">▶</div><div class="cell ln">▶</div><div class="cell ln">▶</div>
+                </div>
+                <div class="col apps">
+                    <div class="col-h">apps/ · lớp vỏ<small>framework, auth, config, dựng Ctx</small></div>
+                    <div class="cell app">api/routers/analytics/ecom.py<small>FastAPI · /omni/api</small></div>
+                    <div class="cell app">api/routers/crm.py<small>FastAPI · /crm</small></div>
+                    <div class="cell app">api/routers/webhooks.py<small>FastAPI · /webhooks</small></div>
+                    <div class="cell app">jobs/main.py<small>CLI: jobs expire-holds</small></div>
+                    <div class="cell app">migrate/alembic.ini<small>Alembic</small></div>
+                </div>
+                <div class="col links">
+                    <div class="cell call"><code>fetch_ecom_overview(ctx, …)</code></div>
+                    <div class="cell call"><code>crm.activate(…)</code></div>
+                    <div class="cell call"><code>billing.handle_callback(…)</code></div>
+                    <div class="cell call"><code>credit.expire_holds(…)</code></div>
+                    <div class="cell call"><code>version_locations</code></div>
+                </div>
+                <div class="col pkgs">
+                    <div class="col-h">packages/ · lõi nghiệp vụ<small>không framework, không env, không HTTP server</small></div>
+                    <div class="cell pkg">query  ──►  query_sdk<small>gate gọi entitlements + credit</small></div>
+                    <div class="cell pkg">crm  ──►  billing · members<small>──► entitlements · credit</small></div>
+                    <div class="cell pkg">billing<small>adapters/vnpay (Protocol port)</small></div>
+                    <div class="cell pkg">credit · billing<small>cùng hàm như khi gọi từ api</small></div>
+                    <div class="cell pkg">&lt;module&gt;/migrations/<small>mỗi module giữ migration của mình</small></div>
+                </div>
+                <div class="col links">
+                    <div class="cell ln">▶</div><div class="cell ln">▶</div><div class="cell ln">▶</div><div class="cell ln">▶</div><div class="cell ln">▶</div>
+                </div>
+                <div class="col stores">
+                    <div class="col-h">Storage</div>
+                    <div class="cell store">ClickHouse<small>+ Redis cache</small></div>
+                    <div class="cell store">PostgreSQL<small>schema omni</small></div>
+                    <div class="cell store">PostgreSQL<small>+ API cổng thanh toán</small></div>
+                    <div class="cell store">PostgreSQL<small>schema omni</small></div>
+                    <div class="cell store">PostgreSQL<small>tạo / đổi bảng</small></div>
+                </div>
+                <div class="seam">▲ ranh giới duy nhất:<br>một lời gọi hàm Python</div>
+                <div class="core-bar">mọi package đều đứng trên <code>core</code>: <code>Ctx</code> · <code>TxScope</code> · <code>ModuleError</code> · ids · time</div>
+            </div>
+            <p class="note fade-in stagger-3">Đọc sơ đồ theo cột là đọc cây thư mục: muốn biết <b>ai gọi vào</b> thì mở <code>apps/</code>, muốn biết <b>làm gì</b> thì mở <code>packages/</code>. Thêm một cửa vào mới (ví dụ MCP) chỉ là thêm một ô ở cột tím, cột xanh không đổi.</p>
+            <div class="slide-number">05</div>
+        </section>
+
+        <!-- 6. Docs as code -->
+        <section class="slide" id="slide-6">
+            <div class="slide-time">~2 phút</div>
+            <h1 class="fade-in">Tài liệu là một phần của code</h1>
+            <h2 class="fade-in stagger-1">Thư mục <code>omni/docs/</code>: mỗi file trả lời một loại câu hỏi</h2>
+            <div class="grid-2 fade-in stagger-2" style="grid-template-columns: 2.1fr 1fr; align-items:start">
+                <table class="t docs-map">
+                    <tr><th>Tên file</th><th>Dùng để làm gì</th></tr>
+                    <tr><td><code>docs/README.md</code> &gt; Terms</td><td>Tổng quan Omni + bảng thuật ngữ chung</td></tr>
+                    <tr><td><code>docs/&lt;module&gt;.d.ts</code></td><td>Hợp đồng của module: hàm nhận gì, trả gì, lỗi gì</td></tr>
+                    <tr><td><code>architecture.md</code></td><td>Bản đồ tổng: module, luồng gọi, deploy, database</td></tr>
+                    <tr><td><code>sequences.md</code></td><td>Sơ đồ tuần tự cho từng hàm public</td></tr>
+                    <tr><td><code>conventions.md</code></td><td>Luật viết code, cấu trúc repo, cách test</td></tr>
+                    <tr><td><code>docs/adr/NNNN-*.md</code></td><td>Mỗi file một quyết định kiến trúc và lý do</td></tr>
+                    <tr><td><code>decisions.md</code> (OPEN n)</td><td>Những việc còn chờ chốt</td></tr>
+                </table>
+                <div>
+                    <div class="grid-2" style="gap:1rem">
+                        <div class="card cyan"><div class="big-num">~7.200</div><p>dòng tài liệu trong <code>omni/docs</code></p></div>
+                        <div class="card pink"><div class="big-num">52</div><p>ADR</p></div>
+                        <div class="card"><div class="big-num">137</div><p>chỗ code trích dẫn ADR</p></div>
+                        <div class="card green"><div class="big-num">1</div><p>PR chứa cả code lẫn docs</p></div>
+                    </div>
+                    <p class="note">Docs nằm <b>cùng repo, cùng PR</b> với code, nên được review cùng lúc và không bị lỗi thời âm thầm. Code trỏ ngược về docs: <code>"""… (ADR 0049)"""</code>.</p>
+                    <p class="note" style="border-left-color:var(--secondary);background:rgba(34,211,238,0.06)">Ngoài ra còn tài liệu chuyên đề: <code>marts.md</code> (các bảng ClickHouse và cách truy vấn), <code>vnpay.md</code> (tích hợp cổng thanh toán VNPay).</p>
+                </div>
+            </div>
+            <div class="slide-number">06</div>
+        </section>
+
+        <!-- 7. Why AI understands -->
+        <section class="slide" id="slide-7">
+            <div class="slide-time">~2 phút</div>
+            <h1 class="fade-in">Vì sao AI "hiểu" được repo này?</h1>
+            <h2 class="fade-in stagger-1">AI không hiểu ý bạn nghĩ, nó chỉ hiểu những gì được viết ra</h2>
+            <div class="grid-2 fade-in stagger-2" style="grid-template-columns: 1.25fr 1fr; align-items:start">
+                <div>
+                    <div class="code-title">docs/credit.d.ts: AI đọc 1 file thay vì 16 file Python</div>
+<div class="code"><span class="c">/**
+ * Credit module — prices actions and moves credits.
+ * Owns: price versions, holds, the append-only ledger…</span>
+ <span class="k">* Tables</span><span class="c"> (schema `omni`): price_versions, credit_holds, …</span>
+ <span class="k">* Depends on</span><span class="c">: nothing.</span> <span class="k">Called by</span><span class="c">: the gateway (reserve,
+ *   settle), Billing (post), CRM, scheduled jobs.
+ *  - Latency budget: ≤ 50 ms p99.</span>
+ <span class="k">* Throws</span><span class="c">: INVALID_ARGUMENT (maxUnits ≤ 0), NOT_FOUND (…),
+ *         CONFLICT (idemKey reused with another payload)
+ */</span>
+<span class="k">export declare function</span> <span class="f">reserve</span>(ctx: Ctx,
+    req: ReserveRequest): Promise&lt;ReserveResult&gt;;</div>
+                </div>
+                <div>
+                    <table class="t">
+                        <tr><th>Không có docs, AI…</th><th>Có docs, AI…</th></tr>
+                        <tr><td style="color:var(--danger)">đoán tên bảng, tên hàm</td><td class="yes">dùng đúng tên trong <code>.d.ts</code></td></tr>
+                        <tr><td style="color:var(--danger)">import thẳng <code>_internal</code></td><td class="yes">biết public surface, phụ thuộc cho phép</td></tr>
+                        <tr><td style="color:var(--danger)">đề xuất lại cách đã bị bác</td><td class="yes">đọc ADR: "Alternatives", "Revisit when"</td></tr>
+                        <tr><td style="color:var(--danger)">mỗi lần đặt một tên khác</td><td class="yes">theo bảng Terms và cột Avoid</td></tr>
+                    </table>
+                    <p class="note">41/52 ADR theo đúng một bố cục: <b>Context → Decision drivers → Decision → Alternatives → Consequences → Revisit when</b>. Người hay AI đều biết tìm gì ở đâu.</p>
+                </div>
+            </div>
+            <div class="slide-number">07</div>
+        </section>
+
+        <!-- 8. Dev process -->
+        <section class="slide" id="slide-8" data-min="2">
+            <div class="slide-time">~2 phút</div>
+            <h1 class="fade-in">4. Quy trình phát triển</h1>
+            <h2 class="fade-in stagger-1">Từ ticket Jira đến image production</h2>
+            <div class="pipeline fade-in stagger-2">
+                <div class="stage"><div class="t">① Ticket</div><div class="s">Jira <code>PE-xxxx</code>, PRD, sheet "Chi tiết gói" (trích dẫn theo ô)</div></div>
+                <div class="arrow">→</div>
+                <div class="stage"><div class="t">② Spec</div><div class="s">Làm rõ các yêu cầu; chốt sẽ code thế nào và test những gì</div></div>
+                <div class="arrow">→</div>
+                <div class="stage"><div class="t">③ Code + test</div><div class="s">Branch <code>PE-xxxx</code> (worktree riêng); migration, module, router, test</div></div>
+                <div class="arrow">→</div>
+                <div class="stage"><div class="t">④ Hooks</div><div class="s">commit: ruff, sql-contract · push: pyright, import-linter</div></div>
+                <div class="arrow">→</div>
+                <div class="stage"><div class="t">⑤ PR</div><div class="s"><code>ci-omni-pr</code>: mọi hook + pytest; review; sửa bằng commit "review of #N"</div></div>
+                <div class="arrow">→</div>
+                <div class="stage"><div class="t">⑥ Ship</div><div class="s">merge <code>main-v2</code> · push <code>staging</code> → build &amp; deploy · tag <code>omni-vX.Y.Z</code> → prod image</div></div>
+            </div>
+            <div class="grid-3 fade-in stagger-3" style="margin-top:1.5rem">
+                <div class="card"><h3>Commit message</h3><p><code>PE-3624: the keyword screen is one command over three routes</code>: ticket + một câu nói <b>hành vi</b>, không nói "update file".</p></div>
+                <div class="card cyan"><h3>Staging</h3><p>Image build bằng <code>docker-bake.hcl</code>, đẩy lên registry, update Swarm service start-first, healthcheck <code>/livez</code> fail → tự rollback.</p></div>
+                <div class="card pink"><h3>Một PR, một ADR</h3><p>Không sửa ADR của PR khác. Bỏ một quyết định thì ghi lý do vào comment code thay vì để ADR treo.</p></div>
+            </div>
+            <div class="slide-number">08</div>
+        </section>
+
+        <!-- 9. Disciplined vibe coding -->
+        <section class="slide" id="slide-9">
+            <div class="slide-time">~1,5 phút</div>
+            <h1 class="fade-in">Vibe code, nhưng có kỷ luật</h1>
+            <h2 class="fade-in stagger-1">Docs cho AI ngữ cảnh, máy chấm bài, người quyết định</h2>
+            <div class="pipeline fade-in stagger-2">
+                <div class="stage"><div class="t">① Người</div><div class="s">Giao việc bằng ticket + PRD; yêu cầu <b>plan trước</b>, duyệt rồi mới code</div></div>
+                <div class="arrow">→</div>
+                <div class="stage"><div class="t">② AI đọc</div><div class="s">Terms, <code>.d.ts</code>, <code>architecture.md</code>, ADR liên quan</div></div>
+                <div class="arrow">→</div>
+                <div class="stage"><div class="t">③ AI tạo plan</div><div class="s">Người review plan, duyệt xong mới cho viết</div></div>
+                <div class="arrow">→</div>
+                <div class="stage"><div class="t">④ AI viết</div><div class="s">Sửa spec trước, rồi code + test; ADR mới nếu có quyết định mới</div></div>
+                <div class="arrow">→</div>
+                <div class="stage"><div class="t">⑤ Máy chấm</div><div class="s">ruff, pyright strict, import-linter, sql-contract, pytest: sửa đến khi xanh</div></div>
+                <div class="arrow">→</div>
+                <div class="stage"><div class="t">⑥ Người review</div><div class="s">PR nhỏ; mỗi góp ý thành một commit "review of #N"</div></div>
+            </div>
+            <div class="grid-3 fade-in stagger-3" style="margin-top:1.5rem">
+                <div class="card cyan"><h3>Luật cho agent</h3><p>Viết thành văn bản và nhắc lại mỗi phiên: "plan" nghĩa là chỉ viết plan rồi dừng; không tự push, mở PR hay sửa Jira khi chưa được bảo.</p></div>
+                <div class="card amber"><h3>Song song bằng worktree</h3><p>Mỗi ticket một <code>git worktree</code>: nhiều agent chạy cùng lúc trên một repo mà không giẫm chân nhau.</p></div>
+                <div class="card pink"><h3>Đừng tin, hãy kiểm</h3><p>Code AI viết trông luôn tự tin. Thứ duy nhất đáng tin là test xanh và người đọc diff.</p></div>
+            </div>
+            <div class="slide-number">09</div>
+        </section>
+
+        <!-- 10. Code -> test -> PR -->
+        <section class="slide" id="slide-10">
+            <div class="slide-time">~1,5 phút</div>
+            <h1 class="fade-in">Code → Test → PR, cụ thể từng lệnh</h1>
+            <h2 class="fade-in stagger-1">Lỗi nên chết ở máy dev, không phải ở màn hình khách</h2>
+            <div class="grid-2 fade-in stagger-2" style="grid-template-columns: 1fr 1.15fr; align-items:start">
+                <div>
+<div class="code"><span class="c"># 1. Cài môi trường (một lần)</span>
+uv sync --all-packages
+prek install
+
+<span class="c"># 2. Viết code + test, chạy nhanh 1 module</span>
+uv run --isolated --package credit \
+    pytest tests/packages/credit
+
+<span class="c"># 3. Commit → hook tự chạy</span>
+git commit -m <span class="s">"PE-1234: holds expire after 15 min"</span>
+<span class="c">#    ruff format/check, sql-contract</span>
+
+<span class="c"># 4. Push → hook nặng hơn</span>
+git push
+<span class="c">#    pyright strict, lint-imports</span>
+
+<span class="c"># 5. Mở PR → CI chạy lại tất cả + pytest</span></div>
+                </div>
+                <div>
+                    <table class="t">
+                        <tr><th>Kiểm tra</th><th>Bắt được</th></tr>
+                        <tr><td>ruff (<code>ALL</code>)</td><td>Lint, format, docstring</td></tr>
+                        <tr><td>pyright strict</td><td>Sai kiểu trên toàn repo, cả test</td></tr>
+                        <tr><td>import-linter</td><td>Vượt ranh giới module</td></tr>
+                        <tr><td>sql-contract</td><td>SQL không parse được, thiếu cột so với Row model</td></tr>
+                        <tr><td>pytest</td><td>Hành vi, trên PostgreSQL thật (testcontainers), mỗi test rollback</td></tr>
+                    </table>
+                    <div class="card amber" style="margin-top:1rem">
+                        <h3>Vì sao test với DB thật, không mock?</h3>
+                        <p>Ràng buộc quan trọng nằm trong constraint của PostgreSQL. Test chạy migration bằng đúng role của production, nên một quyền còn thiếu sẽ fail ở máy dev thay vì ở staging.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="slide-number">10</div>
+        </section>
+
+        <!-- 11. Takeaways -->
+        <section class="slide" id="slide-11">
+            <div class="slide-time">~1 phút</div>
+            <h1 class="fade-in">Mang về dự án của bạn</h1>
+            <h2 class="fade-in stagger-1">Không cần làm hết, bắt đầu từ một điểm</h2>
+            <div class="grid-3 fade-in stagger-2">
+                <div class="card pink"><h3>① Module trước, microservice sau</h3><p>Chỉ tách service khi có lý do vận hành thật; ranh giới đã sẵn thì tách rất rẻ.</p></div>
+                <div class="card"><h3>② Tách nghiệp vụ khỏi framework</h3><p>Hàm thuần nhận <code>ctx</code> và phụ thuộc từ ngoài; framework chỉ ở lớp vỏ.</p></div>
+                <div class="card cyan"><h3>③ Viết cho người và AI cùng đọc</h3><p>Terms, <code>.d.ts</code>, ADR cùng repo, cùng PR: AI làm theo thay vì đoán.</p></div>
+                <div class="card green"><h3>④ Để máy làm trọng tài</h3><p>Type strict, hook ở commit/push, test trên DB thật.</p></div>
+                <div class="card amber"><h3>⑤ Ghi lại "vì sao"</h3><p>Hợp đồng, ADR, từ vựng chung: rẻ khi viết, đắt khi thiếu.</p></div>
+                <div class="card"><h3>Hỏi &amp; Đáp</h3><p>Đọc tiếp: <code>omni/docs/README.md</code> → <code>architecture.md</code> → <code>conventions.md</code> → <code>adr/</code>.</p></div>
+            </div>
+            <div class="slide-number">11</div>
+        </section>
+    </div>
+
+    <script>
+        const slides = [...document.querySelectorAll('.slide')];
+        const dotsEl = document.getElementById('dots');
+        slides.forEach((s, i) => {
+            const d = document.createElement('div');
+            d.className = 'nav-dot';
+            d.title = s.querySelector('h1').textContent;
+            d.addEventListener('click', () => s.scrollIntoView({ behavior: 'smooth' }));
+            dotsEl.appendChild(d);
+        });
+        const dots = [...dotsEl.children];
+        let current = 0;
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(e => {
+                if (e.isIntersecting) {
+                    e.target.classList.add('visible');
+                    current = slides.indexOf(e.target);
+                    dots.forEach((d, i) => d.classList.toggle('active', i === current));
+                }
+            });
+        }, { threshold: 0.5 });
+        slides.forEach(s => observer.observe(s));
+
+        // Keyboard: ←/→, PageUp/PageDown, Space; T toggles the timer, R resets it.
+        document.addEventListener('keydown', (e) => {
+            if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) {
+                e.preventDefault();
+                slides[Math.min(current + 1, slides.length - 1)].scrollIntoView({ behavior: 'smooth' });
+            } else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) {
+                e.preventDefault();
+                slides[Math.max(current - 1, 0)].scrollIntoView({ behavior: 'smooth' });
+            } else if (e.key === 't' || e.key === 'T') {
+                toggleTimer();
+            } else if (e.key === 'r' || e.key === 'R') {
+                resetTimer();
+            }
+        });
+
+        // 20-minute countdown
+        const TOTAL = 20 * 60;
+        const timerEl = document.getElementById('timer');
+        let left = TOTAL, tick = null;
+        const fmt = (s) => {
+            const a = Math.abs(s);
+            return (s < 0 ? '-' : '') + String(Math.floor(a / 60)).padStart(2, '0') + ':' + String(a % 60).padStart(2, '0');
+        };
+        const render = () => { timerEl.textContent = fmt(left); timerEl.classList.toggle('over', left < 0); };
+        function toggleTimer() {
+            if (tick) { clearInterval(tick); tick = null; }
+            else { tick = setInterval(() => { left--; render(); }, 1000); }
+        }
+        function resetTimer() { if (tick) { clearInterval(tick); tick = null; } left = TOTAL; render(); }
+        timerEl.addEventListener('click', toggleTimer);
+        render();
+    </script>
+</body>
+
+</html>
